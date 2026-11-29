@@ -19,8 +19,6 @@
 
     <style>
         :root {
-            --hims-sidebar-day-image: url('{{ asset('img/hims-supplier-sidebar-day.png') }}');
-            --hims-sidebar-night-image: url('{{ asset('img/hims-supplier-sidebar-night.png') }}');
             --hims-header-image: url('{{ asset('img/hims-supplier-dashboard-hero-light.png') }}');
         }
 

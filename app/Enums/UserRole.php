@@ -21,6 +21,7 @@ enum UserRole: string
     case InventoryManager = 'inventory_manager';
     case WarehouseStaff = 'warehouse_staff';
     case PharmacyStaff = 'pharmacy_staff';
+    case FinanceReviewer = 'finance_reviewer';
     case Auditor = 'auditor';
     case Viewer = 'viewer';
     case VendorAdministrator = 'vendor_administrator';
@@ -35,6 +36,7 @@ enum UserRole: string
             self::InventoryManager => 'Inventory Manager',
             self::WarehouseStaff => 'Warehouse Staff',
             self::PharmacyStaff => 'Pharmacy Staff',
+            self::FinanceReviewer => 'Finance Reviewer',
             self::Auditor => 'Auditor',
             self::Viewer => 'Viewer',
             self::VendorAdministrator => 'Vendor Administrator',
@@ -51,6 +53,7 @@ enum UserRole: string
             self::InventoryManager => 'Runs the storeroom: items, procurement, forecasts.',
             self::WarehouseStaff => 'Receives and moves stock; clears alerts.',
             self::PharmacyStaff => 'Issues and dispenses stock to wards.',
+            self::FinanceReviewer => 'Reviews purchase-order commitments before Supply Chain approval; cannot create or dispatch purchase orders.',
             self::Auditor => 'Reviews organization-wide operational reports and the append-only Audit Trail.',
             self::Viewer => 'Read-only operational access for observers.',
             self::VendorAdministrator => 'Manages the supplier profile, catalogue, compliance, bids, and performance.',
@@ -62,9 +65,8 @@ enum UserRole: string
     /**
      * The abilities this role holds, mapped to what the job actually involves.
      *
-     * Read the list downwards: every role sees stock and reports, because a
-     * storeroom nobody can look into is useless. Above that the grants narrow
-     * to the work each department is accountable for, and nothing wider.
+     * Each role receives the smallest practical set of abilities for its work.
+     * Keep review, operational, and administrative duties separate.
      *
      * @return array<int, Permission>
      */
@@ -200,6 +202,13 @@ enum UserRole: string
                 Permission::ViewLogisticsSensitiveData,
                 Permission::PerformTechnicalInspection,
                 Permission::VerifyLogisticsDocuments,
+            ],
+
+            // Finance reviews commercial commitments before Supply Chain DOA
+            // steps, without authority to issue or dispatch purchase orders.
+            self::FinanceReviewer => [
+                Permission::ViewProcurement,
+                Permission::ApprovePurchaseOrder,
             ],
 
             // Independent regulatory compliance and QA: strictly read-only

@@ -59,7 +59,9 @@ class FleetDeliveryController extends Controller
             'destination' => [
                 'department' => $requisition->department,
                 'location' => $requisition->destination_location,
-                'address' => $requisition->destination_address,
+                'address' => filled($requisition->destination_address)
+                    ? $requisition->destination_address
+                    : $requisition->destination_location,
                 'contact' => $requisition->delivery_contact_name ? [
                     'name' => $requisition->delivery_contact_name,
                     'phone' => $requisition->delivery_contact_phone,

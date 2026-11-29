@@ -92,6 +92,53 @@
             </div>
         </section>
 
+        @if ($order->shipments->isNotEmpty())
+            <section aria-labelledby="shipment-tracking-heading" class="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
+                <div class="border-b border-neutral-200 px-5 py-4 dark:border-neutral-800">
+                    <h2 id="shipment-tracking-heading" class="text-base font-bold text-neutral-950 dark:text-white">ASN &amp; Logistics2 shipment status</h2>
+                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Track pickup and delivery progress for this order.</p>
+                </div>
+                @if (session('asn_reference'))
+                    <div role="status" class="mx-5 mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                        ASN <span class="font-mono font-bold">{{ session('asn_reference') }}</span> submitted. The shipment is now waiting for Logistics2 pickup.
+                    </div>
+                @endif
+                <div class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                    @foreach ($order->shipments->sortByDesc('id') as $shipment)
+                        @php
+                            [$shipmentStatusLabel, $shipmentStatusClass] = match ($shipment->status) {
+                                'created' => ['Awaiting Logistics2 pickup', 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'],
+                                'picked_up' => ['Picked up by Logistics2', 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'],
+                                'in_transit' => ['In transit to hospital', 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'],
+                                'out_for_delivery' => ['Out for delivery', 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'],
+                                'arrived_at_dock' => ['Arrived at hospital dock', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'],
+                                'received' => ['Received by hospital', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'],
+                                default => [\Illuminate\Support\Str::headline((string) $shipment->status), 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'],
+                            };
+                        @endphp
+                        <div class="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="min-w-0">
+                                <p class="font-mono text-sm font-bold text-primary-700 dark:text-primary-300">{{ $shipment->shipment_number }}</p>
+                                <span class="mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $shipmentStatusClass }}">{{ $shipmentStatusLabel }}</span>
+                                <ul class="mt-2 space-y-1 text-sm text-neutral-600 dark:text-neutral-400">
+                                    @foreach ($shipment->lines as $shipmentLine)
+                                        <li>{{ $shipmentLine->purchaseOrderLine?->item?->name ?? 'PO item' }} · {{ number_format($shipmentLine->quantity) }} {{ $shipmentLine->purchaseOrderLine?->purchase_unit ?? 'units' }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                            <div class="shrink-0 text-sm text-neutral-600 dark:text-neutral-400">
+                                <p>Expected hospital arrival</p>
+                                <p class="mt-1 font-semibold text-neutral-950 dark:text-white">{{ $shipment->estimated_delivery_date?->format('M d, Y') ?? 'Not scheduled' }}</p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @elseif (session('asn_reference'))
+            <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                ASN <span class="font-mono font-bold">{{ session('asn_reference') }}</span> submitted. The shipment is now waiting for Logistics2 pickup.
+            </div>
+        @endif
         @can('supplier_fulfill_orders')
             @if (in_array($order->status, ['approved', 'dispatched']))
                 <x-ui.card title="Respond to order">
@@ -107,24 +154,24 @@
 
             @if (in_array($order->status, ['acknowledged', 'partially_fulfilled']))
                 <x-ui.card title="Create Advance Ship Notice">
+                    <p class="mb-4 text-sm text-neutral-600 dark:text-neutral-400">Submit this notice when your order is ready for pickup. HIMS will generate a unique ASN number automatically. Logistics2 will collect it from your registered supplier address, then add carrier and tracking details as the shipment moves to the hospital.</p>
                     <form method="POST" action="{{ route('supplier.orders.asns.store', $order) }}" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         @csrf
-                        <x-ui.field name="shipment_number" label="ASN number" required />
-                        <x-ui.field name="carrier_name" label="Carrier" required />
-                        <x-ui.field name="tracking_number" label="Tracking number" />
+
+                        <x-ui.field name="estimated_delivery_date" label="Expected arrival at hospital" type="date" :min="today()->toDateString()" required />
                         <x-ui.field name="sscc" label="SSCC (18 digits)" />
-                        <div x-data="{ dispatchDate: @js(old('dispatch_date', today()->toDateString())) }" class="contents">
-                            <x-ui.field name="dispatch_date" label="Shipment date" type="date" x-model="dispatchDate" :max="today()->toDateString()" required />
-                            <x-ui.field name="estimated_delivery_date" label="Expected arrival" type="date" x-bind:min="dispatchDate || @js(today()->toDateString())" required />
-                        </div>
-
                         @foreach ($order->lines as $i => $line)
-                            <input type="hidden" name="lines[{{ $i }}][po_line_id]" value="{{ $line->id }}">
-                            <x-ui.field name="lines[{{ $i }}][quantity]" :label="'Quantity: '.$line->item->name" type="number" min="1" :max="$line->ordered_quantity" required />
+                            @if ($remainingAsnQuantities->get($line->id, 0) > 0)
+                                <input type="hidden" name="lines[{{ $i }}][po_line_id]" value="{{ $line->id }}">
+                                <x-ui.field name="lines[{{ $i }}][quantity]" :label="'Quantity ready for pickup ('.$remainingAsnQuantities->get($line->id).' remaining): '.$line->item->name" type="number" min="1" :max="$remainingAsnQuantities->get($line->id)" required />
+                            @endif
                         @endforeach
-
-                        <div class="md:col-span-2 xl:col-span-3"><x-ui.button type="submit">Submit ASN</x-ui.button></div>
+                        <div class="md:col-span-2 xl:col-span-3"><x-ui.button type="submit">Submit ASN for Logistics2 pickup</x-ui.button></div>
                     </form>
+                </x-ui.card>
+            @elseif (in_array($order->status, ['acknowledged', 'partially_fulfilled']) && $remainingAsnQuantities->sum() === 0 && $order->shipments->isNotEmpty())
+                <x-ui.card title="ASN quantity already submitted">
+                    <p class="text-sm text-neutral-600 dark:text-neutral-400">All remaining PO quantities are already assigned to the shipment(s) above. You can follow their Logistics2 pickup and delivery status here.</p>
                 </x-ui.card>
             @endif
         @endcan

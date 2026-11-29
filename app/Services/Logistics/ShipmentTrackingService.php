@@ -184,6 +184,10 @@ class ShipmentTrackingService
             throw new InvalidArgumentException("Shipment {$shipment->shipment_number} has already been received at dock.");
         }
 
+        if ($shipment->purchase_order_id && ! in_array($shipment->status, ['picked_up', 'dispatched', 'in_transit', 'out_for_delivery'], true)) {
+            throw new InvalidArgumentException('This purchase-order shipment must be picked up by Logistics2 before dock arrival can be recorded.');
+        }
+
         return DB::transaction(function () use ($shipment, $dockData, $receiver) {
             $isColdChain = $shipment->is_cold_chain;
             $tempMin = isset($dockData['temp_min']) ? (float) $dockData['temp_min'] : $shipment->temp_min;

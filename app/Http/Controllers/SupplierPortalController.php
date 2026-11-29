@@ -146,11 +146,19 @@ class SupplierPortalController extends Controller
     public function order(Request $request, PurchaseOrder $purchaseOrder): View
     {
         $this->own($request, $purchaseOrder->supplier_id);
-        $order = $purchaseOrder->load(['lines.item.category', 'acknowledgements.responder', 'shipments.lines']);
+        $order = $purchaseOrder->load(['lines.item.category', 'acknowledgements.responder', 'shipments.lines.purchaseOrderLine.item']);
+        $bookedShipmentLines = $order->shipments
+            ->reject(fn (Shipment $shipment): bool => in_array($shipment->status, ['cancelled', 'failed_delivery', 'diverted'], true))
+            ->flatMap(fn (Shipment $shipment) => $shipment->lines);
+        $bookedQuantities = $bookedShipmentLines->groupBy('po_line_id')->map(fn ($lines): int => (int) $lines->sum('quantity'));
+        $remainingAsnQuantities = $order->lines->mapWithKeys(fn ($line): array => [
+            $line->id => max(0, (int) $line->ordered_quantity - (int) $bookedQuantities->get($line->id, 0)),
+        ]);
 
         return view('supplier-portal.orders.show', [
             'order' => $order,
             'orderArtwork' => ItemFamilyArtwork::filename($order->lines->pluck('item')),
+            'remainingAsnQuantities' => $remainingAsnQuantities,
         ]);
     }
 
@@ -186,18 +194,43 @@ class SupplierPortalController extends Controller
         abort_unless($request->user()->can(Permission::SupplierFulfillOrders->value), 403);
         abort_unless(in_array($purchaseOrder->statusEnum(), [PurchaseOrderStatus::Acknowledged, PurchaseOrderStatus::PartiallyFulfilled], true), 422);
         $data = $request->validate([
-            'shipment_number' => ['required', 'string', 'max:80', 'unique:shipments,shipment_number'], 'dispatch_date' => ['required', 'date', 'before_or_equal:today'],
-            'estimated_delivery_date' => ['required', 'date', 'after_or_equal:today', 'after_or_equal:dispatch_date'], 'carrier_name' => ['required', 'string', 'max:150'],
-            'tracking_number' => ['nullable', 'string', 'max:100'], 'sscc' => ['nullable', 'digits:18'], 'notes' => ['nullable', 'string', 'max:2000'],
+
+            'estimated_delivery_date' => ['required', 'date', 'after_or_equal:today'],
+            'sscc' => ['nullable', 'digits:18'], 'notes' => ['nullable', 'string', 'max:2000'],
             'lines' => ['required', 'array', 'min:1'], 'lines.*.po_line_id' => ['required', 'integer', 'distinct'], 'lines.*.quantity' => ['required', 'integer', 'min:1'],
             'lines.*.lot_number' => ['nullable', 'string', 'max:100'], 'lines.*.serial_number' => ['nullable', 'string', 'max:100'], 'lines.*.expiry_date' => ['nullable', 'date', 'after:today'],
         ]);
         $shipment = DB::transaction(function () use ($data, $purchaseOrder) {
-            $validLines = $purchaseOrder->lines()->pluck('ordered_quantity', 'id');
+            $lockedOrder = PurchaseOrder::query()->lockForUpdate()->findOrFail($purchaseOrder->id);
+            abort_unless(in_array($lockedOrder->statusEnum(), [PurchaseOrderStatus::Acknowledged, PurchaseOrderStatus::PartiallyFulfilled], true), 422);
+            $validLines = $lockedOrder->lines()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $submittedQuantities = \App\Models\ShipmentLineItem::query()
+                ->whereIn('po_line_id', collect($data['lines'])->pluck('po_line_id'))
+                ->whereHas('shipment', fn ($query) => $query->where('purchase_order_id', $lockedOrder->id)->whereNotIn('status', ['cancelled', 'failed_delivery', 'diverted']))
+                ->selectRaw('po_line_id, SUM(quantity) AS total_quantity')
+                ->groupBy('po_line_id')
+                ->pluck('total_quantity', 'po_line_id');
             foreach ($data['lines'] as $line) {
-                if (! $validLines->has($line['po_line_id']) || $line['quantity'] > $validLines[$line['po_line_id']]) throw ValidationException::withMessages(['lines' => 'ASN lines must belong to this purchase order and may not exceed ordered quantities.']);
+                $poLine = $validLines->get($line['po_line_id']);
+                $remaining = $poLine ? max(0, (int) $poLine->ordered_quantity - (int) $submittedQuantities->get($line['po_line_id'], 0)) : 0;
+                if (! $poLine || $line['quantity'] > $remaining) {
+                    throw ValidationException::withMessages(['lines' => "ASN quantity exceeds the remaining quantity available for PO line {$line['po_line_id']} ({$remaining})."]);
+                }
             }
-            $shipment = Shipment::create([...collect($data)->except('lines')->all(), 'purchase_order_id' => $purchaseOrder->id, 'supplier_id' => $purchaseOrder->supplier_id, 'destination_facility' => 'Central Hospital Receiving Dock', 'status' => 'in_transit']);
+            $supplier = $lockedOrder->supplier;
+            do {
+                $shipmentNumber = 'ASN-'.now()->format('Ymd').'-'.Str::upper(Str::random(8));
+            } while (Shipment::where('shipment_number', $shipmentNumber)->exists());
+            $shipment = Shipment::create([
+                'shipment_number' => $shipmentNumber, 'purchase_order_id' => $purchaseOrder->id,
+                'supplier_id' => $purchaseOrder->supplier_id, 'pickup_location_type' => 'supplier_address',
+                'pickup_location_name' => $supplier->name.' - Registered Address', 'origin_address' => $supplier->address,
+                'pickup_contact_name' => $supplier->contact_person, 'pickup_contact_number' => $supplier->phone,
+                'carrier_name' => 'HIMS LOGISTICS', 'sscc' => $data['sscc'] ?? null,
+                'destination_facility' => 'Central Hospital Receiving Dock', 'dispatch_date' => null,
+                'estimated_delivery_date' => $data['estimated_delivery_date'], 'status' => 'created',
+                'notes' => $data['notes'] ?? null,
+            ]);
             $shipment->lines()->createMany($data['lines']); return $shipment;
         });
         $audit->log(AuditAction::SubmittedAdvanceShipNotice, $request->user(), "Submitted ASN {$shipment->shipment_number} for {$purchaseOrder->po_number}.", $shipment, $shipment->shipment_number);
@@ -205,7 +238,7 @@ class SupplierPortalController extends Controller
             $purchaseOrder,
             $shipment->shipment_number,
         );
-        return back()->with('success', 'Advance Ship Notice submitted.');
+        return back()->with('success', 'ASN '.$shipment->shipment_number.' submitted. Logistics2 pickup is now queued.');
     }
 
     public function discrepancies(Request $request): View

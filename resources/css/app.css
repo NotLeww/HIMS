@@ -541,36 +541,18 @@
     .hims-sidebar {
         position: fixed;
         isolation: isolate;
-        border-right: 0;
-        color: white;
-        background-color: #032e29;
-        background-image:
-            linear-gradient(to bottom, rgb(3 46 41 / 0.9) 0%, rgb(3 46 41 / 0.82) 48%, rgb(3 46 41 / 0.58) 72%, rgb(3 46 41 / 0.74) 100%),
-            var(--hims-sidebar-day-image);
-        background-position: center, center bottom;
-        background-repeat: no-repeat;
-        background-size: cover, var(--hims-header-size, cover);
+        border-right: 1px solid #dbe8de;
+        color: #173b2a;
+        background-color: #fff;
+        background-image: none;
+        box-shadow: 0 6px 25px rgb(23 59 42 / 0.035);
+    }
+
+    .dark .hims-sidebar {
+        border-right-color: rgb(110 231 183 / 0.14);
+        color: #e5eee8;
+        background-color: #102019;
         box-shadow: none;
-    }
-
-    .hims-sidebar::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: 0;
-        pointer-events: none;
-        opacity: 0;
-        background-image:
-            linear-gradient(to bottom, rgb(2 44 38 / 0.62) 0%, rgb(2 48 41 / 0.56) 48%, rgb(3 58 49 / 0.36) 72%, rgb(2 44 38 / 0.5) 100%),
-            var(--hims-sidebar-night-image);
-        background-position: center, center bottom;
-        background-repeat: no-repeat;
-        background-size: cover, cover;
-        transition: opacity 240ms ease;
-    }
-
-    .dark .hims-sidebar::after {
-        opacity: 1;
     }
 
     .hims-sidebar > * {
@@ -579,19 +561,38 @@
     }
 
     .hims-sidebar__brand {
-        background: transparent;
+        border-bottom: 1px solid #dbe8de;
+        background: #fff;
+    }
+
+    .dark .hims-sidebar__brand {
+        border-bottom-color: rgb(110 231 183 / 0.14);
+        background: #102019;
     }
 
     .hims-sidebar__footer {
-        border-color: rgb(167 243 208 / 0.12);
-        background: rgb(2 44 34 / 0.46);
+        border-color: #dbe8de;
+        background: #fff;
+    }
+
+    .dark .hims-sidebar__footer {
+        border-color: rgb(110 231 183 / 0.14);
+        background: #102019;
     }
 
     .hims-sidebar__nav {
+        scrollbar-color: rgb(21 128 61 / 0.25) transparent;
+    }
+
+    .dark .hims-sidebar__nav {
         scrollbar-color: rgb(110 231 183 / 0.35) transparent;
     }
 
     .hims-sidebar__nav::-webkit-scrollbar-thumb {
+        background: rgb(21 128 61 / 0.22);
+    }
+
+    .dark .hims-sidebar__nav::-webkit-scrollbar-thumb {
         background: rgb(110 231 183 / 0.28);
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Inventory;
 
 use App\Enums\Permission;
 use App\Enums\PurchaseOrderStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePurchaseOrderRequest;
 use App\Models\InventoryItem;
@@ -106,6 +107,8 @@ class PurchaseOrderController extends Controller implements HasMiddleware
      */
     public function revise(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        abort_if($request->user()->role === UserRole::FinanceReviewer, 403);
+
         $validated = $request->validate([
             'unit_cost' => ['required', 'numeric', 'min:0'],
             'quantity' => ['required', 'integer', 'min:1'],
@@ -157,6 +160,8 @@ class PurchaseOrderController extends Controller implements HasMiddleware
      */
     public function approve(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        abort_if($request->user()->role === UserRole::FinanceReviewer, 403);
+
         $requiresDeliveryUpdate = $purchaseOrder->delivery_date?->lt(today()) ?? false;
         $validated = $request->validate([
             'approval_po_id' => ['nullable', 'integer', 'in:'.$purchaseOrder->id],
@@ -176,8 +181,11 @@ class PurchaseOrderController extends Controller implements HasMiddleware
                 $validated['delivery_date_change_reason'] ?? null,
             );
 
-            return redirect()->route('inventory.purchases')
-                ->with('success', "Purchase Order {$approvedPurchaseOrder->po_number} approved successfully.");
+            $message = $approvedPurchaseOrder->statusEnum() === PurchaseOrderStatus::Approved
+                ? "Purchase Order {$approvedPurchaseOrder->po_number} approved successfully."
+                : "Approval step for Purchase Order {$approvedPurchaseOrder->po_number} authorized. Remaining approval steps are still pending.";
+
+            return redirect()->route('inventory.purchases')->with('success', $message);
         } catch (DomainException $e) {
             return redirect()->route('inventory.purchases')->withErrors(['approval' => $e->getMessage()]);
         }
@@ -188,6 +196,8 @@ class PurchaseOrderController extends Controller implements HasMiddleware
      */
     public function reject(Request $request, PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        abort_if($request->user()->role === UserRole::FinanceReviewer, 403);
+
         $validated = $request->validate([
             'rejection_reason' => ['nullable', 'string', 'max:255'],
         ]);

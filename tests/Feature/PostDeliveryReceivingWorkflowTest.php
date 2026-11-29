@@ -17,6 +17,7 @@ use App\Models\ItemStockLevel;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderLine;
 use App\Models\Shipment;
+use App\Models\ShipmentLineItem;
 use App\Models\StockMovement;
 use App\Models\StorageLocation;
 use App\Models\Supplier;
@@ -185,6 +186,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         $this->expectExceptionMessage('must be approved before receiving');
 
         $this->receiptService->receiveOrder($draftPo, [
+            'shipment_id' => $this->ensureDockShipment($draftPo)->id,
             'carrier_name' => '2GO Logistics',
             'waybill_number' => 'WB-12345',
             'lines' => [
@@ -236,6 +238,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         ]);
 
         $grn = $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'LBC Express',
             'waybill_number' => 'LBC-998877',
             'packing_slip_number' => 'DR-GLV-001',
@@ -345,6 +348,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
 
         // First receipt: Deliver 3 boxes (30 vials)
         $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Internal Transport',
             'lines' => [
                 [
@@ -366,6 +370,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
 
         // Second receipt: Deliver remaining 7 boxes (70 vials)
         $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Internal Transport',
             'lines' => [
                 [
@@ -428,6 +433,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [
                 [
                     'po_line_id' => $poLine->id,
@@ -474,6 +480,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         ]);
 
         $grn = $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [
                 [
                     'po_line_id' => $poLine->id,
@@ -546,6 +553,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [
                 [
                     'po_line_id' => $poLine->id,
@@ -595,6 +603,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         ]);
 
         $grn = $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'destination_location_id' => $this->mainWarehouseLocation->id,
             'lines' => [
                 [
@@ -693,6 +702,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         ]);
 
         $grn = $this->receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [
                 [
                     'po_line_id' => $poLine->id,
@@ -772,7 +782,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
             'conversion_factor' => 1,
         ]);
 
-        Shipment::create([
+        $shipment = Shipment::create([
             'shipment_number' => 'SHP-SAL-008',
             'purchase_order_id' => $po->id,
             'supplier_id' => $this->supplier->id,
@@ -795,6 +805,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         // 2. Receiving clerk can access index and submit receipt
         $response = $this->actingAs($this->receivingClerk)->post(route('inventory.receiving.store'), [
             'purchase_order_id' => $po->id,
+            'shipment_id' => $shipment->id,
             'actual_supplier_id' => $this->supplier->id,
             'carrier_name' => 'FastCargo',
             'waybill_number' => 'FC-887711',
@@ -856,6 +867,33 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
             ->assertDontSee('Makati City, Philippines')
             ->assertDontSee('Eduardo Santos')
             ->assertDontSee('+63289001122');
+    }
+
+    public function test_qc_disposition_buttons_and_modals_share_their_alpine_scope(): void
+    {
+        [$po, $line] = $this->makeOrder(1);
+        $this->receive($po, $line, 1);
+
+        $response = $this->actingAs($this->qcInspector)
+            ->get(route('inventory.qc.index'));
+
+        $response->assertOk()
+            ->assertSee('Release to Stock')
+            ->assertSee('Reject / Block');
+
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($document);
+
+        $this->assertSame(
+            1,
+            $xpath->query('//*[@x-data and contains(@x-data, "releaseModalOpen")
+                and descendant::button[contains(normalize-space(string(.)), "Release to Stock")]
+                and descendant::*[@x-show="releaseModalOpen"]
+                and descendant::button[contains(normalize-space(string(.)), "Reject / Block")]
+                and descendant::*[@x-show="rejectModalOpen"]]')->length,
+            'Both QC actions and their modals must share the Alpine state that opens them.',
+        );
     }
 
     public function test_partial_qc_stays_actionable_and_only_put_away_makes_accepted_stock_available(): void
@@ -1008,7 +1046,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
         $this->assertSame(0, $first->refresh()->remainingQuantity());
         $before = GoodsReceiptNote::count();
         try {
-            $this->receiptService->receiveOrder($po, ['lines' => [
+            $this->receiptService->receiveOrder($po, ['shipment_id' => $this->ensureDockShipment($po)->id, 'lines' => [
                 $this->receiptData($second, 1)['lines'][0],
                 $this->receiptData($first, 1)['lines'][0],
             ]], $this->receivingClerk);
@@ -1276,6 +1314,7 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
     private function receiptData(PurchaseOrderLine $line, int $quantity, array $override = []): array
     {
         return [
+            'shipment_id' => $this->ensureDockShipment($line->purchaseOrder)->id,
             'actual_supplier_id' => $this->supplier->id,
             'lines' => [array_merge([
                 'po_line_id' => $line->id, 'received_quantity' => $quantity,
@@ -1290,5 +1329,32 @@ class PostDeliveryReceivingWorkflowTest extends TestCase
     private function receive(PurchaseOrder $po, PurchaseOrderLine $line, int $quantity, array $override = []): GoodsReceiptNote
     {
         return $this->receiptService->receiveOrder($po, $this->receiptData($line, $quantity, $override), $this->receivingClerk);
+    }
+
+    private function ensureDockShipment(PurchaseOrder $po): Shipment
+    {
+        $shipment = $po->shipments()->first();
+        if (! $shipment) {
+            $shipment = Shipment::create([
+                'shipment_number' => 'TEST-PO-SHIPMENT-'.$po->id,
+                'purchase_order_id' => $po->id,
+                'supplier_id' => $po->supplier_id,
+                'pickup_location_type' => 'supplier_address',
+                'pickup_location_name' => $this->supplier->name.' - Registered Address',
+                'origin_address' => $this->supplier->address,
+                'destination_facility' => 'Central Hospital Receiving Dock',
+                'carrier_name' => 'Test Carrier',
+                'status' => 'arrived_at_dock',
+            ]);
+        }
+
+        foreach ($po->lines as $line) {
+            ShipmentLineItem::firstOrCreate(
+                ['shipment_id' => $shipment->id, 'po_line_id' => $line->id],
+                ['quantity' => $line->ordered_quantity],
+            );
+        }
+
+        return $shipment;
     }
 }

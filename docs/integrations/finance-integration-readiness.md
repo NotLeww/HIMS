@@ -1,0 +1,68 @@
+# Finance Integration Readiness (LOG 1)
+
+## Status
+
+Preparation only. LOG 1 and Finance have not agreed on an integration contract, system of record, environment, or credentials. The endpoint names and payloads below are proposals for discussion, not live APIs. No accounting, budget, invoice, or payment data is currently being exchanged with an external Finance system.
+
+## HIMS capabilities confirmed in the repository
+
+- Procurement workflows include purchase requests, sourcing/quotes, approval, purchase orders, revisions, and supplier records.
+- Cost centers have unique codes. Budgets are stored by cost center and fiscal year, with allocated, soft-encumbered, hard-encumbered, and spent amounts and a currency (default PHP).
+- Purchase request lines can carry a GL account code. Purchase orders carry supplier, cost center, status, amount, currency, and encumbrance information where present.
+- Goods receipt workflows record purchase-order receipt lines, quantities, and inspection/acceptance outcomes. Existing inventory receiving workflows update the inventory ledger; an integration must not write stock balances directly.
+- Supplier invoices and invoice lines are recorded in HIMS against a supplier and purchase order, with invoice number/date/amount and line match status.
+- HIMS APIs exist for some procurement and inventory workflows, but the API routes inspected are generally protected by HIMS Sanctum authentication, permissions, device-security middleware, and idempotency middleware. These routes are not automatically suitable for a Finance system-to-system connection.
+- No dedicated external General Ledger, Accounts Payable, disbursement, or payment-status connector was found in the inspected API routes.
+
+## Internal PO approval gate
+
+HIMS now routes newly created purchase orders through an internal `Finance Reviewer` approval step before the existing Supply Chain Delegation of Authority (DOA) steps. This applies to direct catalog POs, awarded-RFQ POs, and catalog-PR-to-PO conversions. Existing open PO approval chains receive a Finance step before their next pending decision while preserving already recorded decisions. A Finance Reviewer can inspect and decide only the Finance step; the role cannot issue or dispatch POs. Finance accounts must be provisioned with this role by an authorized HIMS administrator after the team identifies its reviewers.
+
+This internal HIMS approval is separate from any future Finance system integration. It does not post to a General Ledger, authorize budget externally, create vouchers, or update AP/payment status.
+
+## Suggested first integration boundary
+
+Start with a narrow, read-only outbound feed from LOG 1 to Finance. The feed could expose approved purchase-order commitments and receipt/invoice-match evidence. Finance can return its own accounting and payment references/status only after both teams agree on a supported inbound mechanism.
+
+| Information | HIMS source | Candidate fields (confirm with Finance) | Owner/boundary |
+| --- | --- | --- | --- |
+| Purchase commitment | Approved purchase request / purchase order | PR and PO references, supplier ID, cost-center code, fiscal year, currency, approved amount, line items, approval/status timestamps | HIMS owns procurement approval and PO history; Finance decides whether and how to record the commitment in its books. |
+| Receipt evidence | Goods receipt and inspection/acceptance records | GRN reference, PO reference, accepted/rejected quantities by line, acceptance date/status, discrepancy reference | HIMS owns physical receiving, inspection outcome, and inventory posting. Finance consumes accepted evidence under its matching policy. |
+| Supplier invoice | Supplier invoice and invoice lines | Supplier ID, invoice number/date, PO reference, amount/currency, line quantities/prices, match status | HIMS records supplier-submitted invoice and match evidence. Finance owns AP validation, accounting, and payment. |
+| Finance result (if agreed) | Finance system | Finance document/voucher reference, GL/fund/accounting codes, AP/payment status, paid date/reference, rejection/hold reason code | Finance owns these values. HIMS should store only agreed references/statuses and must not infer payment from a PO or receipt state. |
+
+## Contract decisions needed before implementation
+
+1. **System and owners:** Which Finance product is authoritative? Who owns its API, hosting, staging, support, and approval to issue credentials?
+2. **Direction and workflow:** Is Finance only receiving HIMS data, or must HIMS also receive budget decisions, GL assignments, AP status, or payment status? Which event makes a PO/invoice eligible to send?
+3. **Identifiers:** Confirm stable Finance IDs and HIMS references for supplier/vendor, cost center, fiscal year, PR, PO, GRN, and invoice. Define crosswalk ownership; do not join records by display names.
+4. **Accounting rules:** Confirm chart-of-accounts/fund/project fields, currency and exchange-rate rules, tax/withholding treatment, fiscal calendar, rounding, partial receipts, invoice matching, cancellations, credit notes, and reversals.
+5. **Status ownership:** Agree exact status values and transition rules. Define how holds, rejections, duplicate invoices, corrected records, and payment reversals are represented.
+6. **Delivery mechanics:** Choose API push, Finance polling, or a queue/file handoff. Define staging URL, authentication, least-privilege scope, rate limits, pagination, idempotency key, retries, acknowledgments, and reconciliation process.
+7. **Security and audit:** Use a Finance-specific credential and HTTPS; never reuse the Fleet API key. Agree which staff can view financial fields and what event metadata may be logged. Keep credentials and bank/tax details out of source control, URLs, logs, and chat.
+8. **Pilot and acceptance:** Select synthetic staging PO/receipt/invoice cases, expected Finance outcomes, reconciliation owner, and sign-off criteria before production access.
+
+## Proposed technical shape (discussion only)
+
+If Finance supports HTTP APIs, a possible first read-only contract could be:
+
+- `GET /api/v1/integrations/finance/commitments` — approved PO commitment records, filterable by update time and paginated.
+- `GET /api/v1/integrations/finance/commitments/{poNumber}` — commitment lookup by stable HIMS PO reference.
+- `GET /api/v1/integrations/finance/receipts?updated_since=...` — accepted receipt/match evidence, paginated.
+- Optionally, a Finance-owned endpoint for agreed AP/payment status updates, using a Finance reference plus the HIMS PO/invoice reference and an idempotency key.
+
+These are examples only. Do not publish or configure these routes until Finance confirms its system, desired data, authentication method, and contract. Prefer incremental `updated_since` plus a stable cursor or page token if Finance's platform supports it; agree how updates and late corrections are replayed.
+
+## Readiness checklist
+
+- [ ] Finance system, technical owner, business owner, and support contact identified.
+- [ ] Read/write direction, authoritative fields, eligible statuses, and accounting rules agreed.
+- [ ] Identifier crosswalk and complete field definitions signed off.
+- [ ] Staging API/file channel and per-system credentials issued through an approved secret channel.
+- [ ] Authentication, access scope, pagination, limits, idempotency, errors, retry, and reconciliation contract documented.
+- [ ] Synthetic PO, partial receipt, invoice match/mismatch, cancellation, retry, and duplicate-delivery cases pass in staging.
+- [ ] Finance and LOG 1 approve operational monitoring, audit ownership, and production cutover.
+
+## Current limitation
+
+Until Finance provides its system details and agrees on the business rules, the external integration remains documentation and a source-data map. No Finance endpoint, external credential, budget write, ledger posting, invoice sync, or payment-status update should be treated as implemented.

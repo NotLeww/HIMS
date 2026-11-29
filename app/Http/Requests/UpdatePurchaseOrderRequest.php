@@ -3,15 +3,18 @@
 namespace App\Http\Requests;
 
 use App\Enums\PurchaseOrderStatus;
+use App\Enums\UserRole;
+use App\Models\PurchaseOrder;
 use App\Rules\ProcurementEligibleSupplier;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdatePurchaseOrderRequest extends FormRequest
 {
     public function authorize()
     {
-        return true;
+        return $this->user()?->role !== UserRole::FinanceReviewer;
     }
 
     public function rules()
@@ -30,5 +33,26 @@ class UpdatePurchaseOrderRequest extends FormRequest
             'requested_at' => 'prohibited',
             'received_at' => 'prohibited',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $purchaseOrder = $this->route('purchase_order');
+
+            if (! $purchaseOrder instanceof PurchaseOrder || ! in_array($purchaseOrder->statusEnum(), [
+                PurchaseOrderStatus::Draft,
+                PurchaseOrderStatus::Submitted,
+                PurchaseOrderStatus::PendingApproval,
+            ], true)) {
+                return;
+            }
+
+            foreach (['po_number', 'supplier_id', 'item_id', 'quantity', 'unit_cost', 'total_amount', 'status'] as $field) {
+                if ($this->exists($field)) {
+                    $validator->errors()->add($field, 'Purchase-order terms and status cannot be changed through this API while approval is pending.');
+                }
+            }
+        });
     }
 }

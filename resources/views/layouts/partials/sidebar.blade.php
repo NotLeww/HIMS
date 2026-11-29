@@ -10,8 +10,8 @@
         <div class="flex items-center gap-2.5 min-w-0">
             <img src="{{ asset('img/hims-logo.png') }}" alt="" class="hims-keep-light h-10 w-10 shrink-0 rounded-lg bg-white object-cover ring-1 ring-inset ring-white/40 shadow-lg" />
             <div class="min-w-0">
-                <p class="truncate text-sm font-bold leading-tight tracking-wide text-white">DJNRMHS</p>
-                <p class="mt-0.5 truncate text-[11px] leading-tight text-emerald-100/75">
+                <p class="truncate text-sm font-bold leading-tight tracking-wide text-neutral-900 dark:text-neutral-100">DJNRMHS</p>
+                <p class="mt-0.5 truncate text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">
                     {{ auth()->user()?->role?->isSupplier() ? 'Supplier Portal' : match (\App\Support\AuthenticationContext::authenticatedGuard()) {
                         \App\Support\AuthenticationContext::SUPER_ADMIN_GUARD => 'Super Admin Panel',
                         \App\Support\AuthenticationContext::ADMIN_GUARD => 'Admin Panel',
@@ -25,7 +25,7 @@
         <button
             type="button"
             x-on:click="sidebarOpen = false"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-emerald-100/70 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-emerald-50 hover:text-emerald-800 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             aria-label="Close navigation"
             title="Close navigation"
         >
@@ -237,8 +237,8 @@
     {{-- Footer --}}
     <div class="hims-sidebar__footer shrink-0 border-t px-3 py-3">
         @if (auth()->user()?->role?->isSupplier())
-            <p class="truncate px-3 text-[11px] font-medium text-emerald-100/80">{{ auth()->user()?->supplier?->name }}</p>
+            <p class="truncate px-3 text-[11px] font-medium text-neutral-700 dark:text-neutral-200">{{ auth()->user()?->supplier?->name }}</p>
         @endif
-        <p class="mt-0.5 px-3 text-[11px] text-emerald-100/60">{{ config('app.name', 'HIMS') }} &middot; v1.0</p>
+        <p class="mt-0.5 px-3 text-[11px] text-neutral-500 dark:text-neutral-400">{{ config('app.name', 'HIMS') }} &middot; v1.0</p>
     </div>
 </aside>

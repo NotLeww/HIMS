@@ -24,6 +24,7 @@ use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestLine;
 use App\Models\QuoteLineItem;
 use App\Models\RfqLineItem;
+use App\Models\Shipment;
 use App\Models\SourcingEvaluation;
 use App\Models\SourcingRfq;
 use App\Models\StorageLocation;
@@ -259,7 +260,8 @@ class EnterpriseProcurementTest extends TestCase
             ->get(route('inventory.purchases', ['tab' => 'sourcing_rfqs']))
             ->assertOk()
             ->assertSee('showRfqForm: false', false)
-            ->assertSee('Create standalone RFQ');
+            ->assertSee('Create standalone RFQ')
+            ->assertSee('<option value="'.$item->id.'">Selected PR Item (SELECTED-PR-01)</option>', false);
 
         $this->actingAs($manager)
             ->get(route('inventory.purchases', ['tab' => 'sourcing_rfqs', 'purchase_request_id' => $purchaseRequest->id]))
@@ -1136,6 +1138,19 @@ class EnterpriseProcurementTest extends TestCase
             'status' => 'pending',
         ]);
 
+        $shipment = Shipment::create([
+            'shipment_number' => 'SHP-TEST-MULTI-PO',
+            'purchase_order_id' => $po->id,
+            'supplier_id' => $po->supplier_id,
+            'carrier_name' => 'Test Carrier',
+            'destination_facility' => 'Central Hospital Receiving Dock',
+            'status' => 'arrived_at_dock',
+        ]);
+        $shipment->lines()->createMany([
+            ['po_line_id' => $lineA->id, 'quantity' => 50],
+            ['po_line_id' => $lineB->id, 'quantity' => 100],
+        ]);
+
         // Receive delivery
         $this->actingAs($manager)->post("/inventory/purchases/{$po->id}/receive", [
             'storage_location_id' => $location->id,
@@ -1145,6 +1160,7 @@ class EnterpriseProcurementTest extends TestCase
         $this->assertSame(0, (int) $itemA->fresh()->quantity_on_hand);
         $this->assertSame(0, (int) $itemB->fresh()->quantity_on_hand);
         $grn = app(GoodsReceiptService::class)->receiveOrder($po, [
+            'shipment_id' => $shipment->id,
             'lines' => [
                 ['po_line_id' => $lineA->id, 'received_quantity' => 50,
                     'item_condition' => 'good', 'batch_number' => 'LOT-ALPHA-50', 'expiry_date' => now()->addYear()->toDateString()],

@@ -35,6 +35,9 @@
                 <div class="w-full sm:w-52">
                     <select name="status" class="block w-full rounded-lg border-neutral-300 py-1.5 text-xs text-neutral-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                         <option value="">All Statuses</option>
+                        <option value="created" {{ request('status') === 'created' ? 'selected' : '' }}>Awaiting Logistics2 pickup</option>
+                        <option value="picked_up" {{ request('status') === 'picked_up' ? 'selected' : '' }}>Picked up</option>
+                        <option value="out_for_delivery" {{ request('status') === 'out_for_delivery' ? 'selected' : '' }}>Out for delivery</option>
                         <option value="dispatched" {{ request('status') === 'dispatched' ? 'selected' : '' }}>Dispatched</option>
                         <option value="in_transit" {{ request('status') === 'in_transit' ? 'selected' : '' }}>In Transit</option>
                         <option value="customs_hold" {{ request('status') === 'customs_hold' ? 'selected' : '' }}>Customs / Quarantine Hold</option>
@@ -181,6 +184,9 @@
                                         $statusBadge = match($shipment->status) {
                                             'received' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60',
                                             'arrived_at_dock' => 'bg-teal-50 text-teal-700 ring-teal-600/20 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800/60',
+                                            'created' => 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60',
+                                            'picked_up' => 'bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/60',
+                                            'out_for_delivery' => 'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800/60',
                                             'in_transit' => 'bg-blue-50 text-blue-700 ring-blue-600/20 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800/60',
                                             'customs_hold' => 'bg-purple-50 text-purple-700 ring-purple-600/20 dark:bg-purple-950/60 dark:text-purple-300 dark:ring-purple-800/60',
                                             'dispatched' => 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60',
@@ -188,13 +194,13 @@
                                         };
                                     @endphp
                                     <span class="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset {{ $statusBadge }}">
-                                        {{ ucwords(str_replace('_', ' ', $shipment->status)) }}
+                                        {{ $shipment->status === 'created' ? 'Awaiting Logistics2 Pickup' : ($shipment->status === 'picked_up' ? 'Picked Up by Logistics2' : ucwords(str_replace('_', ' ', $shipment->status))) }}
                                     </span>
                                 </td>
 
                                 <td class="px-5 py-3.5 align-top text-right whitespace-nowrap w-36 min-w-36">
                                     @can(\App\Enums\Permission::ManageLogisticsRecords->value)
-                                        @if(!$shipment->isDelivered())
+                                        @if(!$shipment->isDelivered() && (!$shipment->purchase_order_id || in_array($shipment->status, ['in_transit', 'out_for_delivery'], true)))
                                             <button
                                                 type="button"
                                                 @click="openDockArrival(@js([
@@ -211,7 +217,7 @@
                                                 <span>Dock Arrival</span>
                                             </button>
                                         @else
-                                            <span class="inline-flex h-8 items-center text-xs font-medium text-neutral-400 dark:text-neutral-500">Docked</span>
+                                            <span class="inline-flex h-8 items-center text-xs font-medium text-neutral-400 dark:text-neutral-500">{{ $shipment->isDelivered() ? 'Docked' : 'Not at dock' }}</span>
                                         @endif
                                     @else
                                         <span class="inline-flex h-8 items-center text-xs font-medium text-neutral-400 dark:text-neutral-500">Read only</span>

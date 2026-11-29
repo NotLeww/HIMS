@@ -235,25 +235,19 @@ class POConversionService
             if ($chain && $chain->status === 'pending') {
                 if ($approver->isSuperAdministrator()) {
                     while ($chain->currentPendingStep()) {
-                        $this->approvalEngine->approveStep($chain, $approver, $decisionNotes);
+                        $this->approvalEngine->approveStep(
+                            $chain,
+                            $approver,
+                            $decisionNotes,
+                            allowSuperAdministratorMultiStepPoApproval: true,
+                        );
                         $chain->refresh();
                     }
                 } else {
                     $this->approvalEngine->approveStep($chain, $approver, $decisionNotes);
                 }
             } else {
-                $oldStatus = $po->status;
-                $po->status = PurchaseOrderStatus::Approved->value;
-                $po->save();
-
-                $this->auditService->record(
-                    $approver,
-                    'PurchaseOrder',
-                    $po->id,
-                    AuditAction::ApprovedPurchaseOrder->value,
-                    ['status' => $oldStatus],
-                    ['status' => PurchaseOrderStatus::Approved->value],
-                );
+                throw new DomainException('A pending Finance and Supply Chain approval chain is required before this purchase order can be approved.');
             }
 
             return $po->fresh();
@@ -357,9 +351,8 @@ class POConversionService
                 'incoterms' => $awardedQuote->incoterms,
                 'version' => 'PO-REV1',
                 'revision_number' => 1,
-                'status' => PurchaseOrderStatus::Approved->value,
+                'status' => PurchaseOrderStatus::PendingApproval->value,
                 'requested_at' => now(),
-                'dispatched_at' => now(),
                 'created_by_user_id' => $buyer->id,
             ]);
 
@@ -410,6 +403,7 @@ class POConversionService
 
             // Convert budget soft commitment into hard encumbrance
             $this->budgetService->convertSoftToHardEncumbrance($po);
+            $this->approvalEngine->routePurchaseOrder($po, $buyer);
 
             return $po;
         });
@@ -451,9 +445,8 @@ class POConversionService
                 'total_encumbered_amount' => (float) $pr->total_estimated_amount,
                 'version' => 'PO-REV1',
                 'revision_number' => 1,
-                'status' => PurchaseOrderStatus::Approved->value,
+                'status' => PurchaseOrderStatus::PendingApproval->value,
                 'requested_at' => now(),
-                'dispatched_at' => now(),
                 'created_by_user_id' => $buyer->id,
             ]);
 
@@ -487,6 +480,7 @@ class POConversionService
             $pr->save();
 
             $this->budgetService->convertSoftToHardEncumbrance($po);
+            $this->approvalEngine->routePurchaseOrder($po, $buyer);
 
             return $po;
         });

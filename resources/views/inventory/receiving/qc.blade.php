@@ -192,8 +192,6 @@
                 @endif
             </div>
 
-        </div>
-
         @can(\App\Enums\Permission::InspectStock->value)
         {{-- RELEASE MODAL --}}
         <div x-show="releaseModalOpen" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;"
@@ -336,4 +334,5 @@
             </div>
         </div>
         @endcan
+    </div>
 </x-app-layout>

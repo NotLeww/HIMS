@@ -644,6 +644,17 @@ class PurchaseOrderWorkspaceTest extends TestCase
                 'approval_search' => $po->po_number,
                 'approval_type' => 'purchase_order',
             ]), ['decision_notes' => 'Budget and need verified.'])
+            ->assertSessionHasErrors('approval');
+
+        $this->assertSame('pending_approval', $po->fresh()->status);
+        $superAdmin = User::factory()->superAdministrator()->create();
+        $this->actingAs($superAdmin)
+            ->post(route('inventory.purchases.approval-chains.approve', [
+                'chain' => $chain,
+                'approval_page' => 1,
+                'approval_search' => $po->po_number,
+                'approval_type' => 'purchase_order',
+            ]), ['decision_notes' => 'Interim Finance review.'])
             ->assertRedirect(route('inventory.purchases', [
                 'tab' => 'doa_approvals',
                 'approval_page' => 1,
@@ -651,8 +662,18 @@ class PurchaseOrderWorkspaceTest extends TestCase
                 'approval_type' => 'purchase_order',
             ]).'#approval-chain-'.$chain->id)
             ->assertSessionHas('success');
+
+        $this->assertSame('pending_approval', $po->fresh()->status);
+        $this->actingAs($approver)
+            ->post(route('inventory.purchases.approval-chains.approve', [
+                'chain' => $chain,
+                'approval_page' => 1,
+                'approval_search' => $po->po_number,
+                'approval_type' => 'purchase_order',
+            ]), ['decision_notes' => 'Supply Chain approval.'])
+            ->assertSessionHas('success');
         $this->assertSame('approved', $po->fresh()->status);
-        $approvalReference = $chain->steps()->firstOrFail()->digital_signature_token;
+        $approvalReference = $chain->steps()->where('required_role', 'finance_reviewer')->firstOrFail()->digital_signature_token;
         $this->assertSame($approvalReference, ProcurementAuditLog::query()
             ->where('entity_name', 'ApprovalChain')
             ->where('entity_id', $chain->id)
@@ -673,7 +694,7 @@ class PurchaseOrderWorkspaceTest extends TestCase
 
         $this->actingAs($issuer)->post('/inventory/purchases/orders', $payload)->assertSessionHas('success');
         $rejectedPo = PurchaseOrder::latest('id')->firstOrFail();
-        $this->actingAs($approver)
+        $this->actingAs($superAdmin)
             ->post(route('inventory.purchases.approval-chains.reject', ['chain' => $rejectedPo->approvalChain, 'approval_page' => 1]), [
                 'rejection_reason' => 'Replenishment is no longer required.',
             ])
@@ -715,13 +736,29 @@ class PurchaseOrderWorkspaceTest extends TestCase
             ->assertSessionHasErrors('approval');
         $this->assertSame('pending_approval', $po1->fresh()->status);
 
-        // 3. Another Inventory Manager can approve in the pipeline
+        // 3. Inventory Managers cannot substitute for the unstaffed Finance role.
         $this->actingAs($managerApprover)
             ->post(route('inventory.purchases.orders.approve', $po1))
-            ->assertSessionHas('success');
+            ->assertSessionHasErrors('approval');
+        $this->assertSame('pending_approval', $po1->fresh()->status);
+
+        // 4. A Super Administrator can complete the PO chain as the interim executive approver.
+        $this->actingAs($superAdmin)
+            ->post(route('inventory.purchases.orders.approve', $po1))
+            ->assertSessionHas('success', "Purchase Order {$po1->po_number} approved successfully.");
         $this->assertSame('approved', $po1->fresh()->status);
+        $this->assertDatabaseHas('approval_steps', [
+            'approval_chain_id' => $po1->approvalChain->id,
+            'required_role' => 'finance_reviewer',
+            'approver_user_id' => $superAdmin->id,
+            'status' => 'approved',
+        ]);
+        $this->assertSame(2, $po1->approvalChain->steps()
+            ->where('approver_user_id', $superAdmin->id)
+            ->where('status', 'approved')
+            ->count());
         $approvedMessage = "Purchase Order {$po1->po_number} approved successfully.";
-        $approvedPage = $this->actingAs($managerApprover)->get('/inventory/purchases');
+        $approvedPage = $this->actingAs($superAdmin)->get('/inventory/purchases');
         $approvedPage->assertOk()->assertSee('himsToastNotifications', false);
         $this->assertSame(1, substr_count($approvedPage->getContent(), $approvedMessage));
         $this->assertDatabaseHas('procurement_audit_logs', [
@@ -730,21 +767,16 @@ class PurchaseOrderWorkspaceTest extends TestCase
             'action_type' => 'approved_purchase_order',
         ]);
 
-        // 4. Create second PO and assert Super Administrator can approve in the pipeline
+        // 5. A Super Administrator may complete the full chain for another PO.
         $this->actingAs($issuer)->post('/inventory/purchases/orders', $payload)->assertSessionHas('success');
         $po2 = PurchaseOrder::latest('id')->firstOrFail();
 
         $this->actingAs($superAdmin)
             ->post(route('inventory.purchases.orders.approve', $po2))
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', "Purchase Order {$po2->po_number} approved successfully.");
         $this->assertSame('approved', $po2->fresh()->status);
-        $this->assertDatabaseHas('procurement_audit_logs', [
-            'entity_name' => 'PurchaseOrder',
-            'entity_id' => $po2->id,
-            'action_type' => 'approved_purchase_order',
-        ]);
 
-        // 5. Assert Super Administrator can approve even if they were the creator (executive override)
+        // 6. Assert the Super Administrator can approve their own PO.
         $this->actingAs($superAdmin)->post('/inventory/purchases/orders', $payload)->assertSessionHas('success');
         $po3 = PurchaseOrder::latest('id')->firstOrFail();
         $this->assertSame($superAdmin->id, $po3->created_by_user_id);
@@ -759,7 +791,7 @@ class PurchaseOrderWorkspaceTest extends TestCase
 
         $this->actingAs($superAdmin)
             ->post(route('inventory.purchases.orders.approve', $po3))
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', "Purchase Order {$po3->po_number} approved successfully.");
         $this->assertSame('approved', $po3->fresh()->status);
     }
 
@@ -791,29 +823,30 @@ class PurchaseOrderWorkspaceTest extends TestCase
             ->assertSessionHasErrors('approval');
         $this->assertSame('pending_approval', $po->fresh()->status);
 
-        $this->actingAs($approver)->get('/inventory/purchases')
+        $superAdmin = User::factory()->superAdministrator()->create();
+        $this->actingAs($superAdmin)->get('/inventory/purchases')
             ->assertOk()
             ->assertSee('Update Delivery Date &amp; Approve', false)
             ->assertSee('name="revised_delivery_date"', false)
             ->assertSee('min="2026-10-05"', false);
 
-        $this->actingAs($approver)->post($approveUrl)
+        $this->actingAs($superAdmin)->post($approveUrl)
             ->assertSessionHasErrors(['revised_delivery_date', 'delivery_date_change_reason']);
         $this->assertSame('pending_approval', $po->fresh()->status);
         $this->assertSame('2026-10-03', $po->fresh()->delivery_date?->toDateString());
 
-        $this->actingAs($approver)->post($approveUrl, [
+        $this->actingAs($superAdmin)->post($approveUrl, [
             'approval_po_id' => $po->id,
             'revised_delivery_date' => '2026-10-04',
             'delivery_date_change_reason' => 'Approval was completed after the original expected delivery date.',
         ])->assertSessionHasErrors('revised_delivery_date');
         $this->assertSame('pending_approval', $po->fresh()->status);
 
-        $this->actingAs($approver)->post($approveUrl, [
+        $this->actingAs($superAdmin)->post($approveUrl, [
             'approval_po_id' => $po->id,
             'revised_delivery_date' => '2026-10-05',
             'delivery_date_change_reason' => 'Approval was completed after the original expected delivery date.',
-        ])->assertSessionHas('success');
+        ])->assertSessionHas('success', "Purchase Order {$po->po_number} approved successfully.");
 
         $po->refresh();
         $this->assertSame('approved', $po->status);
@@ -860,7 +893,7 @@ class PurchaseOrderWorkspaceTest extends TestCase
 
         $this->artisan('procurement:send-approval-reminders')->assertSuccessful();
 
-        foreach ([$approver, $superAdmin] as $recipient) {
+        foreach ([$superAdmin] as $recipient) {
             $reminder = $recipient->fresh()->notifications->first(
                 fn ($notification) => $notification->data['title'] === 'PO approval due soon'
             );
@@ -870,35 +903,35 @@ class PurchaseOrderWorkspaceTest extends TestCase
             $this->assertSame($po->id, $reminder->data['route_parameters']['purchase_order']);
         }
 
-        foreach ([$issuer, $administrator, $viewer] as $nonRecipient) {
+        foreach ([$issuer, $approver, $administrator, $viewer] as $nonRecipient) {
             $this->assertFalse($nonRecipient->fresh()->notifications->contains(
                 fn ($notification) => $notification->data['title'] === 'PO approval due soon'
             ));
         }
 
         $this->artisan('procurement:send-approval-reminders')->assertSuccessful();
-        $this->assertSame(1, $approver->fresh()->notifications->where('data.title', 'PO approval due soon')->count());
+        $this->assertSame(1, $superAdmin->fresh()->notifications->where('data.title', 'PO approval due soon')->count());
 
         $this->travelTo(CarbonImmutable::create(2026, 10, 6, 9, 0, 0, 'Asia/Manila'));
         $this->artisan('procurement:send-approval-reminders')->assertSuccessful();
 
-        $overdue = $approver->fresh()->notifications->first(
+        $overdue = $superAdmin->fresh()->notifications->first(
             fn ($notification) => $notification->data['title'] === 'Overdue PO approval'
         );
         $this->assertNotNull($overdue);
         $this->assertSame('critical', $overdue->data['priority']);
 
         $this->flushSession();
-        $this->actingAs($approver)->post(route('inventory.purchases.orders.approve', $po), [
+        $this->actingAs($superAdmin)->post(route('inventory.purchases.orders.approve', $po), [
             'approval_po_id' => $po->id,
             'revised_delivery_date' => '2026-10-07',
             'delivery_date_change_reason' => 'Updated after acting on the overdue approval reminder.',
-        ])->assertSessionHas('success');
+        ])->assertSessionHas('success', "Purchase Order {$po->po_number} approved successfully.");
 
         $this->assertSame('approved', $po->fresh()->status);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'approved_purchase_order',
-            'user_id' => $approver->id,
+            'user_id' => $superAdmin->id,
             'target_id' => (string) $po->id,
         ]);
     }

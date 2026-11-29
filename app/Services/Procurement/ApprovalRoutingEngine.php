@@ -76,8 +76,19 @@ class ApprovalRoutingEngine
                 'status' => 'pending',
             ]);
 
-            // Build dynamic step graph based on Delegation of Authority (DOA) spend thresholds
             $stepNumber = 1;
+
+            if ($chainType === ApprovalChainType::PurchaseOrder) {
+                $chain->steps()->create([
+                    'step_number' => $stepNumber++,
+                    'required_role' => UserRole::FinanceReviewer->value,
+                    'status' => ApprovalStepStatus::Pending,
+                    'threshold_min' => 0.0,
+                    'threshold_max' => null,
+                ]);
+            }
+
+            // Build Supply Chain DOA steps based on spend thresholds.
 
             // Tier 1: Always requires Departmental Manager / Supervisor
             $chain->steps()->create([
@@ -135,9 +146,15 @@ class ApprovalRoutingEngine
     public function approveStep(
         ApprovalChain $chain,
         User $approver,
-        ?string $decisionNotes = null
+        ?string $decisionNotes = null,
+        bool $allowSuperAdministratorMultiStepPoApproval = false,
     ): ApprovalStep {
-        $approvedStep = DB::transaction(function () use ($chain, $approver, $decisionNotes) {
+        $approvedStep = DB::transaction(function () use (
+            $chain,
+            $approver,
+            $decisionNotes,
+            $allowSuperAdministratorMultiStepPoApproval,
+        ) {
             $step = $chain->currentPendingStep();
 
             if (! $step) {
@@ -153,7 +170,11 @@ class ApprovalRoutingEngine
             }
 
             // Segregation of Duties: Check if approver is the original requester
-            $this->enforceSegregationOfDuties($chain, $approver);
+            $this->enforceSegregationOfDuties(
+                $chain,
+                $approver,
+                $allowSuperAdministratorMultiStepPoApproval,
+            );
 
             // Verify approver holds requisite authority/role
             if (! $this->userSatisfiesRoleRequirement($approver, $step->required_role)) {
@@ -310,12 +331,21 @@ class ApprovalRoutingEngine
     /**
      * Enforces that a user cannot approve their own requisition or award.
      */
-    private function enforceSegregationOfDuties(ApprovalChain $chain, User $approver): void
+    private function enforceSegregationOfDuties(
+        ApprovalChain $chain,
+        User $approver,
+        bool $allowSuperAdministratorMultiStepPoApproval = false,
+    ): void
     {
-        if ($chain->steps()
+        $hasAlreadyApprovedStep = $chain->steps()
             ->where('status', ApprovalStepStatus::Approved->value)
             ->where('approver_user_id', $approver->id)
-            ->exists()) {
+            ->exists();
+        $mayApproveMultiplePoSteps = $allowSuperAdministratorMultiStepPoApproval
+            && $chain->chain_type === ApprovalChainType::PurchaseOrder
+            && $approver->isSuperAdministrator();
+
+        if ($hasAlreadyApprovedStep && ! $mayApproveMultiplePoSteps) {
             throw new DomainException('Segregation of Duties Violation: One user cannot decide multiple steps in the same approval chain.');
         }
 
@@ -336,6 +366,10 @@ class ApprovalRoutingEngine
     {
         if ($user->isSuperAdministrator()) {
             return true;
+        }
+
+        if ($requiredRole === UserRole::FinanceReviewer->value) {
+            return $user->role === UserRole::FinanceReviewer;
         }
 
         if ($requiredRole === UserRole::Administrator->value && $user->isAdministrator()) {

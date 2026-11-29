@@ -75,7 +75,8 @@ class ProcurementController extends Controller implements HasMiddleware
 
     public function index(Request $request): View|Response
     {
-        $requestedTab = $request->query('tab');
+        $isFinanceReviewer = $request->user()->role === UserRole::FinanceReviewer;
+        $requestedTab = $isFinanceReviewer ? 'doa_approvals' : $request->query('tab');
         $tab = in_array($requestedTab, ['enterprise_s2p', 'orders_revisions', 'legacy_canvass', 'sourcing_rfqs', 'evaluations', 'doa_approvals', 'audit_trail'], true)
             ? $requestedTab
             : match (true) {
@@ -100,7 +101,11 @@ class ProcurementController extends Controller implements HasMiddleware
 
         $canIssuePurchaseOrder = $request->user()->can(Permission::IssuePurchaseOrder->value);
         $needsItems = $tab === 'orders_revisions' && $canIssuePurchaseOrder;
-        $items = in_array($tab, ['enterprise_s2p', 'legacy_canvass'], true) && $request->user()->can(Permission::CreateRequisition->value)
+        $canCreateRequisition = in_array($tab, ['enterprise_s2p', 'legacy_canvass'], true)
+            && $request->user()->can(Permission::CreateRequisition->value);
+        $canCreateStandaloneRfq = $tab === 'sourcing_rfqs'
+            && $request->user()->can(Permission::ManageSourcing->value);
+        $items = ($canCreateRequisition || $canCreateStandaloneRfq)
             ? InventoryItem::query()->orderBy('name')->get(['id', 'name', 'sku', 'unit', 'unit_cost'])
             : ($needsItems ? InventoryItem::active()->with('category:id,name')->orderBy('name')->get([
                 'id', 'name', 'sku', 'unit', 'category_id', 'unit_cost', 'lead_time_days',
@@ -166,16 +171,23 @@ class ProcurementController extends Controller implements HasMiddleware
 
         // Pending & Active Approval Chains
         $approvalSearch = trim((string) $request->string('approval_search'));
-        $approvalStatus = in_array($request->string('approval_status')->toString(), ['pending', 'approved', 'rejected', 'cancelled'], true)
+        $approvalStatus = $isFinanceReviewer ? 'pending' : (in_array($request->string('approval_status')->toString(), ['pending', 'approved', 'rejected', 'cancelled'], true)
             ? $request->string('approval_status')->toString()
-            : '';
-        $approvalType = ApprovalChainType::tryFrom($request->string('approval_type')->toString())?->value ?? '';
+            : '');
+        $approvalType = $isFinanceReviewer
+            ? ApprovalChainType::PurchaseOrder->value
+            : (ApprovalChainType::tryFrom($request->string('approval_type')->toString())?->value ?? '');
         $approvalFilters = array_filter([
             'approval_search' => $approvalSearch,
             'approval_status' => $approvalStatus,
             'approval_type' => $approvalType,
         ]);
         $approvalChains = $tab === 'doa_approvals' ? ApprovalChain::with(['steps.approver', 'purchaseOrder.lines.item', 'purchaseOrder.supplier', 'purchaseRequest.lines.item'])
+            ->when($isFinanceReviewer, fn ($query) => $query
+                ->where('chain_type', ApprovalChainType::PurchaseOrder->value)
+                ->whereHas('steps', fn ($steps) => $steps
+                    ->where('required_role', UserRole::FinanceReviewer->value)
+                    ->where('status', 'pending')))
             ->when($approvalStatus, fn ($query) => $query->where('status', $approvalStatus))
             ->when($approvalType, fn ($query) => $query->where('chain_type', $approvalType))
             ->when($approvalSearch, function ($query) use ($approvalSearch): void {
@@ -245,6 +257,7 @@ class ProcurementController extends Controller implements HasMiddleware
                 'createdBy',
                 'approvalChain.steps.approver',
                 'shipments',
+                'goodsReceiptNotes.shipment',
             ])->visibleInPipeline()
                 ->when($poId !== null, fn ($query) => $query->whereKey($poId))
                 ->when($supplierFilter, fn ($query) => $query->where('supplier_id', $supplierFilter->id))

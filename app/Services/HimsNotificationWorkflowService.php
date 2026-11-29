@@ -325,8 +325,8 @@ class HimsNotificationWorkflowService
         $this->notifications->sendToPermission(
             Permission::ReceivePurchaseOrder,
             "po:{$po->id}:asn:{$trackingNumber}",
-            'Advance shipping notice (ASN) received',
-            "{$supplierName} dispatched shipment {$trackingNumber} for PO {$po->po_number}.",
+            'Advance ship notice (ASN) ready for pickup',
+            "{$supplierName} submitted shipment {$trackingNumber} for PO {$po->po_number}. Logistics2 pickup is pending.",
             NotificationPriority::Info,
             NotificationDestination::GoodsReceipt,
             ['purchase_order' => $po->id],
