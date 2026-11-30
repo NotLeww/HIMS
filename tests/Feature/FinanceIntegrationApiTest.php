@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
 use App\Enums\PurchaseOrderStatus;
+use App\Models\AuditLog;
 use App\Models\CostCenter;
 use App\Models\CostCenterBudget;
 use App\Models\GoodsReceiptNote;
@@ -135,6 +137,122 @@ class FinanceIntegrationApiTest extends TestCase
             ->assertJsonValidationErrors('status');
 
         $this->assertNotNull($fixture['po']->id);
+    }
+
+    public function test_finance_can_report_voucher_and_paid_status_on_commitments_and_invoices_idempotently(): void
+    {
+        $fixture = $this->seedFinanceFixture();
+        $po = $fixture['po'];
+        $invoice = $fixture['invoice'];
+
+        // 1. Validation: missing voucher_number on voucher_created and missing paid fields on paid -> 422.
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/commitments/PO-FIN-001/payment-status', [
+                'finance_status' => 'voucher_created',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('voucher_number');
+
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/commitments/PO-FIN-001/payment-status', [
+                'finance_status' => 'paid',
+                'dv_number' => 'DV-2026-0001',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['paid_amount', 'paid_at']);
+
+        // Draft PO cannot receive payment callbacks.
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/commitments/PO-FIN-DRAFT/payment-status', [
+                'finance_status' => 'pending_ap',
+            ])
+            ->assertNotFound();
+
+        // Fleet key rejected on Phase 2 PATCH.
+        $this->withHeader('X-API-Key', self::FLEET_KEY)
+            ->patchJson('/api/v1/integrations/finance/commitments/PO-FIN-001/payment-status', [
+                'finance_status' => 'pending_ap',
+            ])
+            ->assertUnauthorized();
+
+        // 2. Report voucher_created using dv_number alias.
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/commitments/PO-FIN-001/payment-status', [
+                'finance_status' => 'voucher_created',
+                'dv_number' => 'DV-2026-0001',
+                'gl_reference' => 'GL-JEV-2026-88',
+                'notes' => 'Disbursement voucher prepared.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('unchanged', false)
+            ->assertJsonPath('data.status', PurchaseOrderStatus::Approved->value)
+            ->assertJsonPath('data.finance.status', 'voucher_created')
+            ->assertJsonPath('data.finance.voucher_number', 'DV-2026-0001')
+            ->assertJsonPath('data.finance.gl_reference', 'GL-JEV-2026-88');
+
+        // 3. Duplicate retry is idempotent (unchanged: true, no duplicate audit log).
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/commitments/PO-FIN-001/payment-status', [
+                'finance_status' => 'voucher_created',
+                'dv_number' => 'DV-2026-0001',
+                'gl_reference' => 'GL-JEV-2026-88',
+                'notes' => 'Disbursement voucher prepared.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('unchanged', true);
+
+        $this->assertSame(
+            1,
+            AuditLog::where('action', AuditAction::UpdatedFinancePaymentStatus->value)
+                ->where('target_id', $po->id)
+                ->count()
+        );
+
+        // 4. Report paid via invoice endpoint using string 4-decimal paid_amount, currency, and payment_method.
+        $paidAt = now()->subMinutes(5)->toIso8601String();
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/invoices/INV-FIN-001/payment-status', [
+                'finance_status' => 'paid',
+                'dv_number' => 'DV-2026-0001',
+                'payment_method' => 'EFT',
+                'payment_reference' => 'LDDAP-ADA-2026-042',
+                'currency' => 'PHP',
+                'paid_amount' => '2500.0000',
+                'paid_at' => $paidAt,
+                'notes' => 'Settled via LDDAP-ADA.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('unchanged', false)
+            ->assertJsonPath('data.finance.status', 'paid')
+            ->assertJsonPath('data.finance.dv_number', 'DV-2026-0001')
+            ->assertJsonPath('data.finance.voucher_number', 'DV-2026-0001')
+            ->assertJsonPath('data.finance.payment_method', 'EFT')
+            ->assertJsonPath('data.finance.payment_reference', 'LDDAP-ADA-2026-042')
+            ->assertJsonPath('data.finance.currency', 'PHP')
+            ->assertJsonPath('data.finance.paid_amount', 2500);
+
+        $this->assertSame('paid', $invoice->fresh()->finance_status);
+        $this->assertSame('EFT', $invoice->fresh()->finance_payment_method);
+        $this->assertSame('PHP', $invoice->fresh()->finance_currency);
+        $this->assertSame('paid', $po->fresh()->finance_status);
+        $this->assertSame('EFT', $po->fresh()->finance_payment_method);
+        $this->assertSame('LDDAP-ADA-2026-042', $po->fresh()->finance_payment_reference);
+        $this->assertSame(PurchaseOrderStatus::Approved->value, $po->fresh()->status);
+
+        // Idempotent retry on invoice endpoint.
+        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+            ->patchJson('/api/v1/integrations/finance/invoices/INV-FIN-001/payment-status', [
+                'finance_status' => 'paid',
+                'dv_number' => 'DV-2026-0001',
+                'payment_method' => 'EFT',
+                'payment_reference' => 'LDDAP-ADA-2026-042',
+                'currency' => 'PHP',
+                'paid_amount' => '2500.0000',
+                'paid_at' => $paidAt,
+                'notes' => 'Settled via LDDAP-ADA.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('unchanged', true);
     }
 
     /** @return array<string, mixed> */

@@ -2,7 +2,7 @@
 
 ## Status
 
-**Phase 1 (Read-Only Outbound API) is implemented** in HIMS behind a dedicated `X-API-Key` (`FINANCE_INTEGRATION_API_KEY_SHA256`, `EnsureFinanceApiKey` middleware) and fails closed with `503` until configured. No external Finance system is connected yet, and **Phase 2 (inbound Finance voucher/GL/AP/payment status callbacks)** remains on hold until LOG 1 and Finance agree on the inbound contract, system of record, environment, and credentials.
+**Phase 1 (Read-Only Outbound API) and Phase 2 (Inbound Voucher/DV & Payment Status Callbacks) are implemented** in HIMS behind a dedicated `X-API-Key` (`FINANCE_INTEGRATION_API_KEY_SHA256`, `EnsureFinanceApiKey` middleware) and fail closed with `503` until configured. Finance callbacks record AP/voucher/payment references in dedicated `finance_*` fields and `audit_logs` without altering HIMS procurement, receiving, or stock balances.
 
 ## HIMS capabilities confirmed in the repository
 
@@ -56,7 +56,17 @@ All routes require `X-API-Key: <finance-shared-secret>` (SHA-256 hex digest stor
 - `GET /api/v1/integrations/finance/invoices/{invoiceNumber}` — Single supplier invoice lookup by `invoice_number`.
 - `GET /api/v1/integrations/finance/budgets` — Cost-center budget allocations, soft/hard encumbrances, spent amounts, and available balances. Supports `per_page`, `fiscal_year`, and `cost_center_code`.
 
-**Phase 2 (Not Yet Implemented — Pending Finance Team Contract):** Inbound Finance callbacks/webhooks for Finance voucher numbers, GL postings, and AP/disbursement payment status updates.
+## Implemented Phase 2 Endpoints (Inbound Voucher / Payment Status Callbacks)
+
+- `PATCH /api/v1/integrations/finance/commitments/{poNumber}/payment-status` — Records Finance AP/voucher/payment status on an approved/post-approval PO (`ors_burs_number` optionally updated when supplied).
+- `PATCH /api/v1/integrations/finance/invoices/{invoiceNumber}/payment-status` — Records Finance AP/voucher/payment status on a `SupplierInvoice` and mirrors the latest Finance status onto its linked `PurchaseOrder`.
+
+Allowed `finance_status` values: `pending_ap`, `voucher_created`, `approved_for_payment`, `paid`, `on_hold`, `reversed`.
+- `voucher_number` (or `dv_number` alias) is required when `finance_status` is `voucher_created`, `approved_for_payment`, or `paid` (or reuses the already stored voucher number).
+- `paid_amount` (`>= 0.01`) and `paid_at` (`<= now`) are required when `finance_status` is `paid`.
+- Optional fields: `gl_reference`, `ors_burs_number`, `currency` (e.g. `PHP`), `payment_method` (e.g. `CHECK`, `EFT`), `payment_reference`, `notes`.
+- `paid_amount` accepts numeric values or decimal strings (e.g. `"150000.0000"`).
+- **Idempotent:** Re-sending the exact current Finance state returns `200 OK` with `"unchanged": true` without writing duplicate `audit_logs`.
 
 ## Readiness checklist
 

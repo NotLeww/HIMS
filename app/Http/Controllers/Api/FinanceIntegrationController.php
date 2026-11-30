@@ -2,19 +2,36 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\AuditAction;
 use App\Enums\PurchaseOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CostCenterBudget;
 use App\Models\GoodsReceiptNote;
 use App\Models\PurchaseOrder;
 use App\Models\SupplierInvoice;
+use App\Services\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class FinanceIntegrationController extends Controller
 {
+    /**
+     * Allowed Finance AP / disbursement statuses accepted from FMS callbacks.
+     *
+     * @var array<int, string>
+     */
+    private const FINANCE_STATUSES = [
+        'pending_ap',
+        'voucher_created',
+        'approved_for_payment',
+        'paid',
+        'on_hold',
+        'reversed',
+    ];
     /**
      * Post-approval PO statuses visible to Finance for commitment/encumbrance tracking.
      *
@@ -153,6 +170,92 @@ class FinanceIntegrationController extends Controller
         return response()->json(['data' => $this->invoicePayload($invoice)]);
     }
 
+    public function updateCommitmentPaymentStatus(Request $request, string $poNumber, AuditLogger $audit): JsonResponse
+    {
+        $validated = $this->validatePaymentStatusUpdate($request);
+
+        $result = DB::transaction(function () use ($poNumber, $validated, $audit): array {
+            $order = PurchaseOrder::query()
+                ->where('po_number', $poNumber)
+                ->whereIn('status', self::COMMITMENT_STATUSES)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $updates = $this->resolveFinanceUpdates($order, $validated, includeOrsBurs: true);
+            if ($updates === null) {
+                return ['order' => $order->load($this->commitmentRelations()), 'unchanged' => true];
+            }
+
+            $oldValues = $this->financeAuditSnapshot($order);
+            $order->update($updates);
+
+            $audit->record(
+                action: AuditAction::UpdatedFinancePaymentStatus,
+                target: $order,
+                description: "Finance updated payment status for PO {$order->po_number} to {$order->finance_status}.",
+                targetName: $order->po_number,
+                oldValues: $oldValues,
+                newValues: $this->financeAuditSnapshot($order),
+                source: 'finance_integration',
+            );
+
+            return ['order' => $order->fresh($this->commitmentRelations()), 'unchanged' => false];
+        });
+
+        return response()->json([
+            'data' => $this->commitmentPayload($result['order']),
+            'unchanged' => $result['unchanged'],
+        ]);
+    }
+
+    public function updateInvoicePaymentStatus(Request $request, string $invoiceNumber, AuditLogger $audit): JsonResponse
+    {
+        $validated = $this->validatePaymentStatusUpdate($request);
+
+        $result = DB::transaction(function () use ($invoiceNumber, $validated, $audit): array {
+            $invoice = SupplierInvoice::query()
+                ->where('invoice_number', $invoiceNumber)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $updates = $this->resolveFinanceUpdates($invoice, $validated, includeOrsBurs: false);
+            if ($updates === null) {
+                return ['invoice' => $invoice->load($this->invoiceRelations()), 'unchanged' => true];
+            }
+
+            $oldValues = $this->financeAuditSnapshot($invoice);
+            $invoice->update($updates);
+
+            if ($invoice->purchase_order_id) {
+                $order = PurchaseOrder::query()->whereKey($invoice->purchase_order_id)->lockForUpdate()->first();
+                if ($order && in_array($order->status, self::COMMITMENT_STATUSES, true)) {
+                    $poUpdates = $updates;
+                    if (filled($validated['ors_burs_number'] ?? null)) {
+                        $poUpdates['ors_burs_number'] = trim((string) $validated['ors_burs_number']);
+                    }
+                    $order->update($poUpdates);
+                }
+            }
+
+            $audit->record(
+                action: AuditAction::UpdatedFinancePaymentStatus,
+                target: $invoice,
+                description: "Finance updated payment status for invoice {$invoice->invoice_number} to {$invoice->finance_status}.",
+                targetName: $invoice->invoice_number,
+                oldValues: $oldValues,
+                newValues: $this->financeAuditSnapshot($invoice),
+                source: 'finance_integration',
+            );
+
+            return ['invoice' => $invoice->fresh($this->invoiceRelations()), 'unchanged' => false];
+        });
+
+        return response()->json([
+            'data' => $this->invoicePayload($result['invoice']),
+            'unchanged' => $result['unchanged'],
+        ]);
+    }
+
     public function budgets(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -257,6 +360,11 @@ class FinanceIntegrationController extends Controller
                 'total_line_amount' => $line->lineTotal(),
                 'line_status' => $line->line_status,
             ])->values()->all(),
+            'finance' => $this->financePayload($order),
+            'payment_status_callback' => [
+                'method' => 'PATCH',
+                'path' => '/api/v1/integrations/finance/commitments/'.$order->po_number.'/payment-status',
+            ],
         ];
     }
 
@@ -376,6 +484,143 @@ class FinanceIntegrationController extends Controller
                 'line_total' => round((float) $line->line_total, 2),
                 'match_status' => $line->match_status,
             ])->values()->all(),
+            'finance' => $this->financePayload($invoice),
+            'payment_status_callback' => [
+                'method' => 'PATCH',
+                'path' => '/api/v1/integrations/finance/invoices/'.$invoice->invoice_number.'/payment-status',
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function validatePaymentStatusUpdate(Request $request): array
+    {
+        return $request->validate([
+            'finance_status' => ['required', 'string', Rule::in(self::FINANCE_STATUSES)],
+            'voucher_number' => ['nullable', 'string', 'max:100'],
+            'dv_number' => ['nullable', 'string', 'max:100'],
+            'gl_reference' => ['nullable', 'string', 'max:100'],
+            'ors_burs_number' => ['nullable', 'string', 'max:100'],
+            'payment_method' => ['nullable', 'string', 'max:50'],
+            'payment_reference' => ['nullable', 'string', 'max:100'],
+            'currency' => ['nullable', 'string', 'max:10'],
+            'paid_amount' => ['required_if:finance_status,paid', 'nullable', 'numeric', 'min:0.01', 'max:999999999.99'],
+            'paid_at' => ['required_if:finance_status,paid', 'nullable', 'date', 'before_or_equal:now'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+    }
+
+    /**
+     * @param  PurchaseOrder|SupplierInvoice  $model
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>|null
+     */
+    private function resolveFinanceUpdates(PurchaseOrder|SupplierInvoice $model, array $validated, bool $includeOrsBurs): ?array
+    {
+        $status = (string) $validated['finance_status'];
+        $incomingVoucher = $validated['voucher_number'] ?? $validated['dv_number'] ?? null;
+        $voucherNumber = filled($incomingVoucher) ? trim((string) $incomingVoucher) : $model->finance_voucher_number;
+
+        if (in_array($status, ['voucher_created', 'approved_for_payment', 'paid'], true) && blank($voucherNumber)) {
+            throw ValidationException::withMessages([
+                'voucher_number' => 'A voucher_number (or dv_number) is required when reporting voucher_created, approved_for_payment, or paid.',
+            ]);
+        }
+
+        $glReference = array_key_exists('gl_reference', $validated) && filled($validated['gl_reference'])
+            ? trim((string) $validated['gl_reference'])
+            : $model->finance_gl_reference;
+        $paymentMethod = array_key_exists('payment_method', $validated) && filled($validated['payment_method'])
+            ? strtoupper(trim((string) $validated['payment_method']))
+            : $model->finance_payment_method;
+        $paymentReference = array_key_exists('payment_reference', $validated) && filled($validated['payment_reference'])
+            ? trim((string) $validated['payment_reference'])
+            : $model->finance_payment_reference;
+        $currency = array_key_exists('currency', $validated) && filled($validated['currency'])
+            ? strtoupper(trim((string) $validated['currency']))
+            : $model->finance_currency;
+        $paidAmount = array_key_exists('paid_amount', $validated) && $validated['paid_amount'] !== null
+            ? round((float) $validated['paid_amount'], 2)
+            : ($model->finance_paid_amount !== null ? round((float) $model->finance_paid_amount, 2) : null);
+        $paidAt = array_key_exists('paid_at', $validated) && filled($validated['paid_at'])
+            ? Carbon::parse($validated['paid_at'])
+            : $model->finance_paid_at;
+        $notes = array_key_exists('notes', $validated) && filled($validated['notes'])
+            ? trim((string) $validated['notes'])
+            : $model->finance_notes;
+
+        $candidate = [
+            'finance_status' => $status,
+            'finance_voucher_number' => $voucherNumber,
+            'finance_gl_reference' => $glReference,
+            'finance_payment_method' => $paymentMethod,
+            'finance_payment_reference' => $paymentReference,
+            'finance_currency' => $currency,
+            'finance_paid_amount' => $paidAmount,
+            'finance_paid_at' => $paidAt,
+            'finance_notes' => $notes,
+        ];
+
+        $orsUnchanged = true;
+        if ($includeOrsBurs && $model instanceof PurchaseOrder && filled($validated['ors_burs_number'] ?? null)) {
+            $newOrs = trim((string) $validated['ors_burs_number']);
+            $orsUnchanged = $model->ors_burs_number === $newOrs;
+            $candidate['ors_burs_number'] = $newOrs;
+        }
+
+        $existingPaidAmount = $model->finance_paid_amount !== null ? round((float) $model->finance_paid_amount, 2) : null;
+        $samePaidAt = ($model->finance_paid_at?->toIso8601String() === $paidAt?->toIso8601String());
+
+        $isUnchanged = $orsUnchanged
+            && $model->finance_status === $candidate['finance_status']
+            && $model->finance_voucher_number === $candidate['finance_voucher_number']
+            && $model->finance_gl_reference === $candidate['finance_gl_reference']
+            && $model->finance_payment_method === $candidate['finance_payment_method']
+            && $model->finance_payment_reference === $candidate['finance_payment_reference']
+            && $model->finance_currency === $candidate['finance_currency']
+            && $existingPaidAmount === $candidate['finance_paid_amount']
+            && $samePaidAt
+            && $model->finance_notes === $candidate['finance_notes'];
+
+        if ($isUnchanged) {
+            return null;
+        }
+
+        $candidate['finance_last_synced_at'] = now();
+
+        return $candidate;
+    }
+
+    /** @return array<string, mixed> */
+    private function financePayload(PurchaseOrder|SupplierInvoice $model): array
+    {
+        return [
+            'status' => $model->finance_status,
+            'dv_number' => $model->finance_voucher_number,
+            'voucher_number' => $model->finance_voucher_number,
+            'gl_reference' => $model->finance_gl_reference,
+            'payment_method' => $model->finance_payment_method,
+            'payment_reference' => $model->finance_payment_reference,
+            'currency' => $model->finance_currency,
+            'paid_amount' => $model->finance_paid_amount !== null ? round((float) $model->finance_paid_amount, 2) : null,
+            'paid_at' => $model->finance_paid_at?->toISOString(),
+            'last_synced_at' => $model->finance_last_synced_at?->toISOString(),
+            'notes' => $model->finance_notes,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function financeAuditSnapshot(PurchaseOrder|SupplierInvoice $model): array
+    {
+        return [
+            'finance_status' => $model->finance_status,
+            'finance_voucher_number' => $model->finance_voucher_number,
+            'finance_gl_reference' => $model->finance_gl_reference,
+            'finance_payment_method' => $model->finance_payment_method,
+            'finance_payment_reference' => $model->finance_payment_reference,
+            'finance_currency' => $model->finance_currency,
+            'finance_paid_amount' => $model->finance_paid_amount !== null ? round((float) $model->finance_paid_amount, 2) : null,
+            'finance_paid_at' => $model->finance_paid_at?->toISOString(),
         ];
     }
 }

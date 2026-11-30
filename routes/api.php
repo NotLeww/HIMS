@@ -52,10 +52,12 @@ Route::prefix('v1')->group(function () {
         ->group(function () {
             Route::get('commitments', [FinanceIntegrationController::class, 'commitments']);
             Route::get('commitments/{poNumber}', [FinanceIntegrationController::class, 'showCommitment']);
+            Route::patch('commitments/{poNumber}/payment-status', [FinanceIntegrationController::class, 'updateCommitmentPaymentStatus']);
             Route::get('receipts', [FinanceIntegrationController::class, 'receipts']);
             Route::get('receipts/{grnNumber}', [FinanceIntegrationController::class, 'showReceipt']);
             Route::get('invoices', [FinanceIntegrationController::class, 'invoices']);
             Route::get('invoices/{invoiceNumber}', [FinanceIntegrationController::class, 'showInvoice']);
+            Route::patch('invoices/{invoiceNumber}/payment-status', [FinanceIntegrationController::class, 'updateInvoicePaymentStatus']);
             Route::get('budgets', [FinanceIntegrationController::class, 'budgets']);
         });
 

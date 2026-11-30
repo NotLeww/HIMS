@@ -43,6 +43,16 @@ class PurchaseOrder extends Model
         'conforme_signed_by',
         'entity_name',
         'ors_burs_number',
+        'finance_status',
+        'finance_voucher_number',
+        'finance_gl_reference',
+        'finance_payment_method',
+        'finance_payment_reference',
+        'finance_currency',
+        'finance_paid_amount',
+        'finance_paid_at',
+        'finance_last_synced_at',
+        'finance_notes',
         'created_by_user_id',
         'requested_at',
         'dispatched_at',
@@ -62,6 +72,9 @@ class PurchaseOrder extends Model
         'requested_at' => 'datetime',
         'dispatched_at' => 'datetime',
         'received_at' => 'datetime',
+        'finance_paid_amount' => 'decimal:2',
+        'finance_paid_at' => 'datetime',
+        'finance_last_synced_at' => 'datetime',
     ];
 
     public function supplier(): BelongsTo
