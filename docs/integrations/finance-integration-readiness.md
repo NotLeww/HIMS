@@ -2,7 +2,7 @@
 
 ## Status
 
-Preparation only. LOG 1 and Finance have not agreed on an integration contract, system of record, environment, or credentials. The endpoint names and payloads below are proposals for discussion, not live APIs. No accounting, budget, invoice, or payment data is currently being exchanged with an external Finance system.
+**Phase 1 (Read-Only Outbound API) is implemented** in HIMS behind a dedicated `X-API-Key` (`FINANCE_INTEGRATION_API_KEY_SHA256`, `EnsureFinanceApiKey` middleware) and fails closed with `503` until configured. No external Finance system is connected yet, and **Phase 2 (inbound Finance voucher/GL/AP/payment status callbacks)** remains on hold until LOG 1 and Finance agree on the inbound contract, system of record, environment, and credentials.
 
 ## HIMS capabilities confirmed in the repository
 
@@ -42,16 +42,21 @@ Start with a narrow, read-only outbound feed from LOG 1 to Finance. The feed cou
 7. **Security and audit:** Use a Finance-specific credential and HTTPS; never reuse the Fleet API key. Agree which staff can view financial fields and what event metadata may be logged. Keep credentials and bank/tax details out of source control, URLs, logs, and chat.
 8. **Pilot and acceptance:** Select synthetic staging PO/receipt/invoice cases, expected Finance outcomes, reconciliation owner, and sign-off criteria before production access.
 
-## Proposed technical shape (discussion only)
+## Implemented Phase 1 Endpoints (Read-Only Outbound)
 
-If Finance supports HTTP APIs, a possible first read-only contract could be:
+Base URL (Production): `https://supply.djnrmhs.com/api/v1/integrations/finance`
 
-- `GET /api/v1/integrations/finance/commitments` — approved PO commitment records, filterable by update time and paginated.
-- `GET /api/v1/integrations/finance/commitments/{poNumber}` — commitment lookup by stable HIMS PO reference.
-- `GET /api/v1/integrations/finance/receipts?updated_since=...` — accepted receipt/match evidence, paginated.
-- Optionally, a Finance-owned endpoint for agreed AP/payment status updates, using a Finance reference plus the HIMS PO/invoice reference and an idempotency key.
+All routes require `X-API-Key: <finance-shared-secret>` (SHA-256 hex digest stored in `FINANCE_INTEGRATION_API_KEY_SHA256`, separate from the Fleet key), `Accept: application/json`, and share a `60` requests/minute rate limit (`throttle:60,1`).
 
-These are examples only. Do not publish or configure these routes until Finance confirms its system, desired data, authentication method, and contract. Prefer incremental `updated_since` plus a stable cursor or page token if Finance's platform supports it; agree how updates and late corrections are replayed.
+- `GET /api/v1/integrations/finance/commitments` — Post-approval PO commitments (excludes `draft`, `submitted`, `pending_approval`). Supports `per_page` (`1–100`, default `25`), `updated_since` (ISO-8601/date), `status`, and `cost_center_code`.
+- `GET /api/v1/integrations/finance/commitments/{poNumber}` — Single PO commitment lookup by `po_number` (includes PR reference, cost center, ORS/BURS, fund cluster, line-level `gl_account_code`, and quantities).
+- `GET /api/v1/integrations/finance/receipts` — Non-draft Goods Receipt Notes (`GRN`) with linked `IAR` inspection/acceptance outcomes and liquidated damages. Supports `per_page`, `updated_since`, and `po_number`.
+- `GET /api/v1/integrations/finance/receipts/{grnNumber}` — Single GRN + IAR lookup by `grn_number`.
+- `GET /api/v1/integrations/finance/invoices` — Supplier invoices and line-level 3-way match status. Supports `per_page`, `updated_since`, `po_number`, and `status`.
+- `GET /api/v1/integrations/finance/invoices/{invoiceNumber}` — Single supplier invoice lookup by `invoice_number`.
+- `GET /api/v1/integrations/finance/budgets` — Cost-center budget allocations, soft/hard encumbrances, spent amounts, and available balances. Supports `per_page`, `fiscal_year`, and `cost_center_code`.
+
+**Phase 2 (Not Yet Implemented — Pending Finance Team Contract):** Inbound Finance callbacks/webhooks for Finance voucher numbers, GL postings, and AP/disbursement payment status updates.
 
 ## Readiness checklist
 

@@ -58,4 +58,8 @@ return [
         'api_key_sha256' => env('FLEET_INTEGRATION_API_KEY_SHA256'),
     ],
 
+    'finance' => [
+        'api_key_sha256' => env('FINANCE_INTEGRATION_API_KEY_SHA256'),
+    ],
+
 ];

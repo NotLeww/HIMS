@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DemandPlanController;
+use App\Http\Controllers\Api\FinanceIntegrationController;
 use App\Http\Controllers\Api\FleetDeliveryController;
 use App\Http\Controllers\Api\FleetSupplierPickupController;
 use App\Http\Controllers\Api\Inventory\AdjustmentController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\SupplierQuoteController;
 use App\Http\Middleware\EnforceDeviceSecurityForApiToken;
+use App\Http\Middleware\EnsureFinanceApiKey;
 use App\Http\Middleware\EnsureFleetApiKey;
 use App\Http\Middleware\EnsureIdempotency;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +46,18 @@ Route::prefix('v1')->group(function () {
         ->middleware([EnsureFleetApiKey::class, 'throttle:60,1']);
     Route::patch('integrations/fleet/supplier-pickups/{shipmentNumber}/status', [FleetSupplierPickupController::class, 'updateStatus'])
         ->middleware([EnsureFleetApiKey::class, 'throttle:60,1']);
+
+    Route::prefix('integrations/finance')
+        ->middleware([EnsureFinanceApiKey::class, 'throttle:60,1'])
+        ->group(function () {
+            Route::get('commitments', [FinanceIntegrationController::class, 'commitments']);
+            Route::get('commitments/{poNumber}', [FinanceIntegrationController::class, 'showCommitment']);
+            Route::get('receipts', [FinanceIntegrationController::class, 'receipts']);
+            Route::get('receipts/{grnNumber}', [FinanceIntegrationController::class, 'showReceipt']);
+            Route::get('invoices', [FinanceIntegrationController::class, 'invoices']);
+            Route::get('invoices/{invoiceNumber}', [FinanceIntegrationController::class, 'showInvoice']);
+            Route::get('budgets', [FinanceIntegrationController::class, 'budgets']);
+        });
 
     // Auth
     Route::post('auth/token', [AuthController::class, 'token']);
