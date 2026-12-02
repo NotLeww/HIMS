@@ -298,6 +298,105 @@
                 @endif
             </div>
 
+            @if($requisition->delivery_method === 'fleet' && in_array($requisition->status, ['issued', 'acknowledged'], true))
+                <div
+                    x-data="{
+                        loading: true,
+                        payload: null,
+                        error: null,
+                        async load() {
+                            this.loading = true;
+                            this.error = null;
+                            try {
+                                const res = await fetch('{{ route('inventory.requisitions.fleet-transport-status', $requisition) }}', {
+                                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    credentials: 'same-origin',
+                                });
+                                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                                this.payload = await res.json();
+                            } catch (e) {
+                                this.error = 'Unable to load Fleet transport status right now.';
+                            } finally {
+                                this.loading = false;
+                            }
+                        },
+                        formatLabel(val) {
+                            return String(val || '—').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+                        },
+                        formatTime(val) {
+                            if (!val) return '—';
+                            const d = new Date(val);
+                            return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString();
+                        },
+                    }"
+                    x-init="load()"
+                    class="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                <x-ui.icon name="truck" class="h-5 w-5" />
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-neutral-900 dark:text-neutral-100">Logistics 2 · Live Fleet Transport Status</h3>
+                                <p class="text-xs text-neutral-500 dark:text-neutral-400">Read-only status pulled from Fleet. Department acknowledgment remains separate in LOG 1.</p>
+                            </div>
+                        </div>
+                        <x-ui.button type="button" variant="secondary" size="sm" icon="arrow-path" x-on:click="load()" x-bind:disabled="loading">
+                            <span x-text="loading ? 'Checking...' : 'Refresh Status'">Refresh Status</span>
+                        </x-ui.button>
+                    </div>
+
+                    <div class="mt-4">
+                        <template x-if="loading && !payload">
+                            <div class="h-14 animate-pulse rounded-xl bg-neutral-100 dark:bg-neutral-800/70"></div>
+                        </template>
+
+                        <template x-if="error">
+                            <p class="rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-xs text-danger-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300" x-text="error"></p>
+                        </template>
+
+                        <template x-if="!error && payload && !payload.available">
+                            <p class="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600 dark:border-neutral-800 dark:bg-neutral-800/50 dark:text-neutral-300" x-text="payload.message"></p>
+                        </template>
+
+                        <template x-if="!error && payload && payload.available && payload.data">
+                            <div class="space-y-3">
+                                <dl class="grid gap-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5 text-xs sm:grid-cols-2 lg:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-800/40">
+                                    <div>
+                                        <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Transport Status</dt>
+                                        <dd class="mt-0.5 font-semibold text-emerald-700 dark:text-emerald-300" x-text="formatLabel(payload.data.transport_status)"></dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Reservation</dt>
+                                        <dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="[payload.data.reservation_number, payload.data.reservation_status ? formatLabel(payload.data.reservation_status) : null].filter(Boolean).join(' · ') || '—'"></dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Dispatch</dt>
+                                        <dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="[payload.data.dispatch_number, payload.data.dispatch_status ? formatLabel(payload.data.dispatch_status) : null].filter(Boolean).join(' · ') || '—'"></dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Delivery Proof</dt>
+                                        <dd class="mt-0.5 font-medium text-neutral-900 dark:text-neutral-100" x-text="formatLabel(payload.data.delivery_proof_status)"></dd>
+                                    </div>
+                                </dl>
+
+                                <template x-if="payload.data.timestamps && Object.keys(payload.data.timestamps).length > 0">
+                                    <div class="flex flex-wrap gap-2 text-[11px] text-neutral-600 dark:text-neutral-300">
+                                        <template x-for="[key, val] in Object.entries(payload.data.timestamps)" x-bind:key="key">
+                                            <span class="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800">
+                                                <span class="font-semibold text-neutral-700 dark:text-neutral-200" x-text="formatLabel(key) + ':'"></span>
+                                                <span class="tabular-nums" x-text="formatTime(val)"></span>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            @endif
+
             {{-- FEFO Pick List Recommendations --}}
             <div class="relative overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-primary-50/90 via-white to-cyan-50/80 p-5 shadow-sm dark:border-primary-900/70 dark:from-primary-950/45 dark:via-neutral-900 dark:to-cyan-950/30">
                 <img src="{{ asset('img/requisition/'.$pickListArtwork) }}" alt="" class="pointer-events-none absolute right-0 top-0 hidden h-32 w-auto max-w-[36%] object-contain object-right-top opacity-35 mix-blend-multiply dark:opacity-15 dark:mix-blend-screen lg:block" aria-hidden="true">

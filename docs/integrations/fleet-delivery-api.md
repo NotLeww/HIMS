@@ -185,11 +185,11 @@ Pickup location uses the configured storage-location hierarchy (`parent / child 
 
 Poll the collection every 2 minutes, as requested by LOG2, and request each page until `current_page` reaches `last_page`. Honor `Retry-After` when receiving `429`; retry transient `5xx` responses with increasing delays. A `401` requires checking the key configuration, and `503` means HIMS integration configuration is missing. Invalid query parameters return `422`.
 
-LOG2 has proposed a separate Fleet transportation-status API, but it is not live and HIMS has not connected to it:
+LOG2 exposes a separate read-only Fleet transportation-status API that HIMS consumes via `FleetTransportStatusService` (using `FLEET_TRANSPORT_STATUS_BASE_URL` and `FLEET_TRANSPORT_STATUS_API_KEY`, scope `transport:read`):
 
-`GET {LOG2_BASE_URL}/api/v1/integrations/deliveries/transport-status?delivery_id={deliveryId}`
+`GET https://fleet.djnrmhs.com/api/v1/integrations/deliveries/{deliveryId}/transport-status`
 
-It will use `X-API-Key` and return `delivery_id`, `reservation_number`, `dispatch_number`, `transport_status`, and `delivery_proof_status`. Proposed transport states are `pending_approval`, `approved`, `awaiting_driver`, `assigned`, `en_route`, `arrived`, `completed`, `cancelled`, and `rejected`. HIMS will use the requisition number as `delivery_id`. LOG2 still needs to provide the live staging URL and final response/error contract before HIMS can consume it.
+It uses `X-API-Key` and returns reservation status/number, dispatch status/number, `transport_status`, actual trip timestamps, and `delivery_proof_status`. HIMS passes the exact requisition number as `{deliveryId}` and displays the live status on issued/acknowledged Hospital Fleet requisition detail pages without altering department acknowledgment in LOG 1.
 
 ## Deployment configuration
 

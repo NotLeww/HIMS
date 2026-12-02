@@ -184,6 +184,7 @@ Route::middleware(['auth:web,admin,super_admin', 'verified', 'internal-user'])->
     Route::get('/inventory/requisitions/ai-recommendation/{item}', [MaterialRequisitionController::class, 'itemAiRecommendation'])->name('inventory.requisitions.item-ai-recommendation');
     Route::post('/inventory/requisitions', [MaterialRequisitionController::class, 'store'])->name('inventory.requisitions.store');
     Route::get('/inventory/requisitions/{requisition}', [MaterialRequisitionController::class, 'show'])->name('inventory.requisitions.show');
+    Route::get('/inventory/requisitions/{requisition}/fleet-transport-status', [MaterialRequisitionController::class, 'fleetTransportStatus'])->name('inventory.requisitions.fleet-transport-status');
     Route::post('/inventory/requisitions/{requisition}/approve', [MaterialRequisitionController::class, 'approve'])->name('inventory.requisitions.approve');
     Route::post('/inventory/requisitions/{requisition}/reject', [MaterialRequisitionController::class, 'reject'])->name('inventory.requisitions.reject');
     Route::post('/inventory/requisitions/{requisition}/cancel', [MaterialRequisitionController::class, 'cancel'])->name('inventory.requisitions.cancel');

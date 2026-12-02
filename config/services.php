@@ -56,6 +56,9 @@ return [
 
     'fleet' => [
         'api_key_sha256' => env('FLEET_INTEGRATION_API_KEY_SHA256'),
+        'transport_status_base_url' => rtrim((string) env('FLEET_TRANSPORT_STATUS_BASE_URL', 'https://fleet.djnrmhs.com'), '/'),
+        'transport_status_api_key' => env('FLEET_TRANSPORT_STATUS_API_KEY'),
+        'transport_status_timeout' => (int) env('FLEET_TRANSPORT_STATUS_TIMEOUT', 8),
     ],
 
     'finance' => [

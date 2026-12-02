@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\WarehouseTask;
 use App\Services\AiDemandForecastService;
 use App\Services\Inventory\IssuanceEngine;
+use App\Services\Logistics\FleetTransportStatusService;
 use App\Support\ItemFamilyArtwork;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +34,7 @@ class MaterialRequisitionController extends Controller implements HasMiddleware
             new Middleware('can:'.Permission::CreateRequisition->value, only: ['store', 'acknowledge', 'cancel']),
             new Middleware('can:'.Permission::ApproveRequisition->value, only: ['approve', 'reject']),
             new Middleware('can:'.Permission::IssueStock->value, only: ['issue']),
-            new Middleware('can:'.Permission::ViewInventory->value, only: ['index', 'show', 'itemAiRecommendation']),
+            new Middleware('can:'.Permission::ViewInventory->value, only: ['index', 'show', 'itemAiRecommendation', 'fleetTransportStatus']),
         ];
     }
 
@@ -197,6 +198,13 @@ class MaterialRequisitionController extends Controller implements HasMiddleware
             ->first();
 
         return view('inventory.requisitions.show', compact('requisition', 'pickList', 'pickListArtwork', 'primaryItem', 'approverRoleLabels', 'issueTask'));
+    }
+
+    public function fleetTransportStatus(
+        MaterialRequisition $requisition,
+        FleetTransportStatusService $fleetTransportStatus
+    ): JsonResponse {
+        return response()->json($fleetTransportStatus->fetch($requisition));
     }
 
     public function store(Request $request): RedirectResponse
