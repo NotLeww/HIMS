@@ -15,10 +15,11 @@
         'accepted' => 'success', 'arrived_at_dock' => 'success',
         'posted' => 'success', 'stored' => 'success', 'complete' => 'success',
         'verified' => 'success',
-        'good' => 'success', 'sent' => 'success',
+        'good' => 'success', 'sent' => 'success', 'paid' => 'success',
 
         // amber — needs attention, in flight
         'low_stock' => 'warning', 'pending' => 'warning', 'pending_activation' => 'warning', 'pending_approval' => 'warning', 'submitted' => 'warning',
+        'pending_ap' => 'warning', 'on_hold' => 'warning',
         'expiring_soon' => 'warning', 'partially_fulfilled' => 'warning',
         'acknowledged' => 'warning', 'under_review' => 'warning',
         'pending_review' => 'warning', 'changes_requested' => 'warning', 'action_required' => 'danger',
@@ -31,7 +32,7 @@
         // red — blocked, failed, critical
         'out_of_stock' => 'danger', 'expired' => 'danger', 'rejected' => 'danger',
         'cancelled' => 'danger', 'critical' => 'danger', 'open' => 'danger',
-        'unhealthy' => 'danger', 'inspected_failed' => 'danger', 'revoked' => 'danger',
+        'unhealthy' => 'danger', 'inspected_failed' => 'danger', 'revoked' => 'danger', 'reversed' => 'danger',
 
         // recovery incidents — a failure is red, work in flight is amber, a
         // verified recovery is green, and "no retry exists" is simply inert
@@ -48,6 +49,8 @@
         'inspected_passed' => 'primary',
         'in_transit' => 'primary',
         'dispatched' => 'primary',
+        'voucher_created' => 'primary',
+        'approved_for_payment' => 'primary',
 
         // movement types — direction of stock, not health
         'stock_in' => 'success', 'stock_out' => 'primary', 'transfer' => 'primary',

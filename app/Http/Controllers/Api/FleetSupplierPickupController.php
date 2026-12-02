@@ -22,7 +22,7 @@ class FleetSupplierPickupController extends Controller
         $shipments = Shipment::query()
             ->whereIn('status', ['created', 'picked_up', 'in_transit', 'out_for_delivery'])
             ->whereNotNull('purchase_order_id')
-            ->with(['purchaseOrder:id,po_number', 'supplier:id,name,address,contact_person,phone', 'lines.purchaseOrderLine.item:id,sku,name,unit'])
+            ->with(['purchaseOrder:id,po_number', 'supplier:id,name,address,delivery_address,contact_person,phone', 'lines.purchaseOrderLine.item:id,sku,name,unit'])
             ->orderBy('created_at')->orderBy('id')
             ->paginate((int) ($data['per_page'] ?? 25));
 
@@ -165,7 +165,7 @@ class FleetSupplierPickupController extends Controller
     private function findShipment(string $shipmentNumber): Shipment
     {
         return Shipment::query()->where('shipment_number', $shipmentNumber)->whereNotNull('purchase_order_id')
-            ->with(['purchaseOrder:id,po_number', 'supplier:id,name,address,contact_person,phone', 'lines.purchaseOrderLine.item:id,sku,name,unit'])
+            ->with(['purchaseOrder:id,po_number', 'supplier:id,name,address,delivery_address,contact_person,phone', 'lines.purchaseOrderLine.item:id,sku,name,unit'])
             ->firstOrFail();
     }
 
@@ -173,6 +173,14 @@ class FleetSupplierPickupController extends Controller
     {
         $poNumber = $shipment->purchaseOrder?->po_number;
         $expectedArrival = $shipment->estimated_delivery_date?->toDateString();
+        $pickupAddress = filled($shipment->origin_address)
+            ? $shipment->origin_address
+            : ($shipment->supplier?->address ?: $shipment->supplier?->delivery_address);
+        $pickupLocation = filled($shipment->pickup_location_name)
+            ? $shipment->pickup_location_name
+            : $pickupAddress;
+        $contactName = $shipment->pickup_contact_name ?? $shipment->supplier?->contact_person;
+        $contactPhone = $shipment->pickup_contact_number ?? $shipment->supplier?->phone;
 
         return [
             'delivery_id' => $shipment->shipment_number,
@@ -196,15 +204,26 @@ class FleetSupplierPickupController extends Controller
             'driver_contact' => $shipment->driver_contact,
             'sscc' => $shipment->sscc,
             'is_cold_chain' => (bool) $shipment->is_cold_chain,
+            'pickup' => [
+                'location' => $pickupLocation,
+                'address' => $pickupAddress,
+                'contact' => $contactName ? [
+                    'name' => $contactName,
+                    'phone' => $contactPhone,
+                ] : null,
+            ],
             'supplier' => [
                 'name' => $shipment->supplier?->name,
-                'pickup_address' => $shipment->origin_address ?? $shipment->supplier?->address,
-                'pickup_location' => $shipment->pickup_location_name,
-                'contact_name' => $shipment->pickup_contact_name ?? $shipment->supplier?->contact_person,
-                'contact_phone' => $shipment->pickup_contact_number ?? $shipment->supplier?->phone,
+                'address' => $pickupAddress,
+                'pickup_address' => $pickupAddress,
+                'pickup_location' => $pickupLocation,
+                'contact_name' => $contactName,
+                'contact_phone' => $contactPhone,
             ],
             'destination' => [
                 'facility' => $shipment->destination_facility,
+                'location' => $shipment->destination_facility,
+                'address' => $shipment->destination_facility,
             ],
             'items' => $shipment->lines->map(fn ($line): array => [
                 'sku' => $line->purchaseOrderLine?->item?->sku,
@@ -212,6 +231,7 @@ class FleetSupplierPickupController extends Controller
                 'quantity' => $line->quantity,
                 'unit' => $line->purchaseOrderLine?->item?->unit,
                 'po_line_id' => $line->po_line_id,
+                'pickup_location' => $pickupAddress ?: $pickupLocation,
                 'lot_number' => $line->lot_number,
                 'serial_number' => $line->serial_number,
                 'expiry_date' => $line->expiry_date?->toDateString(),

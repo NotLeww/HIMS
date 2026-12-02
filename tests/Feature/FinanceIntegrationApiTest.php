@@ -253,6 +253,16 @@ class FinanceIntegrationApiTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('unchanged', true);
+
+        // Verify Purchases UI displays Finance payment badge and DV/payment reference.
+        $this->withoutVite();
+        $manager = User::factory()->inventoryManager()->create();
+        $this->actingAs($manager)
+            ->get(route('inventory.purchases'))
+            ->assertOk()
+            ->assertSee('Finance: Paid')
+            ->assertSee('DV-2026-0001')
+            ->assertSee('EFT LDDAP-ADA-2026-042');
     }
 
     /** @return array<string, mixed> */

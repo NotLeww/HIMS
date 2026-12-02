@@ -170,6 +170,20 @@ class AdminUserSyncApiTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('unchanged', true);
+
+        // Verify Admin User Management UI displays SAS Linked badge and SAS ID.
+        $this->withoutVite();
+        $admin = User::factory()->administrator()->create();
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('SAS Linked');
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.show', $existingStaff))
+            ->assertOk()
+            ->assertSee('SAS Linked')
+            ->assertSee('SAS-001');
     }
 
     public function test_admin_sync_protects_super_admin_last_admin_and_supplier_accounts(): void

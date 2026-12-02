@@ -175,12 +175,21 @@
                                     Until {{ $user->loginRestrictionUntil()->timezone(config('app.timezone'))->format('M d, Y g:i A') }}
                                 </span>
                             @endif
+                            @if (filled($user->sas_user_id))
+                                <x-ui.badge variant="primary" class="mt-1">SAS Linked</x-ui.badge>
+                            @endif
                         </dd>
                     </div>
                     <div class="flex items-start justify-between gap-3">
                         <dt class="text-neutral-500">{{ $user->accountIdentifierLabel() }}</dt>
                         <dd class="font-mono text-xs text-neutral-800">{{ $user->employee_id ?? '—' }}</dd>
                     </div>
+                    @if (filled($user->sas_user_id))
+                        <div class="flex items-start justify-between gap-3">
+                            <dt class="text-neutral-500">Administration (SAS) ID</dt>
+                            <dd class="font-mono text-xs text-neutral-800 dark:text-neutral-200">{{ $user->sas_user_id }}</dd>
+                        </div>
+                    @endif
                     <div class="flex items-start justify-between gap-3">
                         <dt class="text-neutral-500">Department</dt>
                         <dd class="text-neutral-800">{{ $user->department ?? '—' }}</dd>

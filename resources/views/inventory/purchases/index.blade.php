@@ -2105,6 +2105,17 @@
                                             'requires_doa' => (bool) $revision->requires_doa_reapproval,
                                         ])->values(),
                                         'cxml' => $hasSensitivePermission ? $po->cxml_payload : null,
+                                        'finance' => $hasSensitivePermission ? [
+                                            'status' => $po->finance_status ? \Illuminate\Support\Str::headline($po->finance_status) : null,
+                                            'dv_number' => $po->finance_voucher_number,
+                                            'gl_reference' => $po->finance_gl_reference,
+                                            'payment_method' => $po->finance_payment_method,
+                                            'payment_reference' => $po->finance_payment_reference,
+                                            'currency' => $po->finance_currency ?: ($po->currency ?: 'PHP'),
+                                            'paid_amount' => $po->finance_paid_amount !== null ? (float) $po->finance_paid_amount : null,
+                                            'paid_at' => $po->finance_paid_at?->timezone(config('app.timezone'))->toDateString(),
+                                            'notes' => $po->finance_notes,
+                                        ] : null,
                                         'can_approve' => $canApproveThisPo,
                                         'requires_delivery_reschedule' => $requiresDeliveryReschedule,
                                         'current_delivery_date' => $po->delivery_date?->toDateString(),
@@ -2127,6 +2138,9 @@
                                                     <span>{{ $po->po_number }}</span>
                                                 </button>
                                                 <x-ui.badge :status="$po->status" :variant="$statusVariant" dot>{{ $statusLabel }}</x-ui.badge>
+                                                @if(filled($po->finance_status))
+                                                    <x-ui.badge :status="$po->finance_status" dot>Finance: {{ \Illuminate\Support\Str::headline($po->finance_status) }}</x-ui.badge>
+                                                @endif
                                                 @if($isNewPo)
                                                     <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 animate-pulse">
                                                         <span class="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
@@ -2156,6 +2170,27 @@
                                                     <span class="text-neutral-400 dark:text-neutral-400">{{ $poLines->count() }} items</span>
                                                 @endif
                                             </div>
+                                            @can(\App\Enums\Permission::ViewProcurementSensitiveData->value)
+                                                @if(filled($po->finance_voucher_number) || filled($po->finance_gl_reference) || filled($po->finance_payment_reference) || $po->finance_paid_at)
+                                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                                                        @if(filled($po->finance_voucher_number))
+                                                            <span>DV: <span class="font-mono font-medium text-neutral-700 dark:text-neutral-200">{{ $po->finance_voucher_number }}</span></span>
+                                                        @endif
+                                                        @if(filled($po->finance_gl_reference))
+                                                            <span>&bull; GL: <span class="font-mono font-medium text-neutral-700 dark:text-neutral-200">{{ $po->finance_gl_reference }}</span></span>
+                                                        @endif
+                                                        @if($po->finance_paid_amount !== null)
+                                                            <span>&bull; Paid: <span class="font-mono font-semibold tabular-nums text-success-700 dark:text-emerald-300">{{ ($po->finance_currency ?: ($po->currency ?: 'PHP')) === 'PHP' ? '₱' : ($po->finance_currency ?: $po->currency).' ' }}{{ number_format((float) $po->finance_paid_amount, 2) }}</span></span>
+                                                        @endif
+                                                        @if(filled($po->finance_payment_method) || filled($po->finance_payment_reference))
+                                                            <span>&bull; <span class="font-mono text-neutral-700 dark:text-neutral-200">{{ trim(implode(' ', array_filter([$po->finance_payment_method, $po->finance_payment_reference]))) }}</span></span>
+                                                        @endif
+                                                        @if($po->finance_paid_at)
+                                                            <span>&bull; {{ $po->finance_paid_at->timezone(config('app.timezone'))->format('M j, Y') }}</span>
+                                                        @endif
+                                                    </div>
+                                                @endif
+                                            @endcan
                                         </div>
 
                                         <div class="grid shrink-0 grid-cols-2 gap-x-6 gap-y-1 text-xs sm:text-right">
@@ -2542,6 +2577,25 @@
                                             </div>
                                             <p x-show="step.notes" class="mt-1.5 break-words border-t border-neutral-200 pt-1.5 leading-relaxed text-neutral-700 dark:border-neutral-700 dark:text-neutral-300" x-text="step.notes"></p>
                                         </div>
+                                    </template>
+                                </div>
+                            </div>
+                            <div x-show="selectedPo.finance">
+                                <h4 class="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Finance &amp; Disbursement</h4>
+                                <div class="mt-2 rounded-md border border-neutral-200 bg-neutral-50/50 px-3 py-2.5 text-xs dark:border-neutral-800 dark:bg-neutral-800/40">
+                                    <template x-if="!selectedPo.finance || !selectedPo.finance.status">
+                                        <p class="text-neutral-500 dark:text-neutral-400">Awaiting Finance voucher / payment callback.</p>
+                                    </template>
+                                    <template x-if="selectedPo.finance && selectedPo.finance.status">
+                                        <dl class="grid gap-2 sm:grid-cols-2">
+                                            <div><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Payment status</dt><dd class="mt-0.5 font-semibold text-neutral-900 dark:text-neutral-100" x-text="selectedPo.finance.status"></dd></div>
+                                            <div x-show="selectedPo.finance.dv_number"><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">DV / Voucher #</dt><dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="selectedPo.finance.dv_number"></dd></div>
+                                            <div x-show="selectedPo.finance.gl_reference"><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">GL reference</dt><dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="selectedPo.finance.gl_reference"></dd></div>
+                                            <div x-show="selectedPo.finance.paid_amount !== null"><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Paid amount</dt><dd class="mt-0.5 font-mono font-semibold tabular-nums text-success-700 dark:text-emerald-300" x-text="formatCurrency(selectedPo.finance.paid_amount, selectedPo.finance.currency)"></dd></div>
+                                            <div x-show="selectedPo.finance.payment_method || selectedPo.finance.payment_reference"><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Payment reference</dt><dd class="mt-0.5 font-mono text-neutral-900 dark:text-neutral-100" x-text="[selectedPo.finance.payment_method, selectedPo.finance.payment_reference].filter(Boolean).join(' · ')"></dd></div>
+                                            <div x-show="selectedPo.finance.paid_at"><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Paid date</dt><dd class="mt-0.5 font-medium text-neutral-900 dark:text-neutral-100" x-text="formatDate(selectedPo.finance.paid_at)"></dd></div>
+                                            <div x-show="selectedPo.finance.notes" class="sm:col-span-2"><dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Finance notes</dt><dd class="mt-0.5 text-neutral-700 dark:text-neutral-300" x-text="selectedPo.finance.notes"></dd></div>
+                                        </dl>
                                     </template>
                                 </div>
                             </div>

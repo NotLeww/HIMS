@@ -124,6 +124,9 @@
                         @if ($account->isTemporarilyLocked())
                             <x-ui.badge variant="warning">Temporarily Locked</x-ui.badge>
                         @endif
+                        @if (filled($account->sas_user_id))
+                            <x-ui.badge variant="primary" title="SAS ID: {{ $account->sas_user_id }}">SAS Linked</x-ui.badge>
+                        @endif
                     </div>
 
                     <div class="grid grid-cols-2 gap-2 text-xs text-neutral-600 pt-1">
@@ -313,6 +316,9 @@
                                     <span class="mt-0.5 block text-[11px] text-neutral-500">
                                         Until {{ $account->loginRestrictionUntil()->timezone(config('app.timezone'))->format('M d, g:i A') }}
                                     </span>
+                                @endif
+                                @if (filled($account->sas_user_id))
+                                    <x-ui.badge variant="primary" class="mt-1" title="SAS ID: {{ $account->sas_user_id }}">SAS Linked</x-ui.badge>
                                 @endif
                             </x-ui.table.td>
 
