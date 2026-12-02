@@ -1801,6 +1801,14 @@
                                                 <span x-text="selectedSupplier()?.location || 'No supplier location recorded'"></span>
                                             </p>
                                         </div>
+                                        <div x-show="selectedSupplier()?.location" x-cloak class="mt-2.5">
+                                            <x-ui.pickup-route-map
+                                                height-class="h-48"
+                                                compact
+                                                address-expr="selectedSupplier()?.location || ''"
+                                                supplier-name-expr="selectedSupplier()?.name || 'Supplier Pickup Point'"
+                                            />
+                                        </div>
                                     </div>
 
 
@@ -2545,6 +2553,14 @@
                                             <x-ui.icon name="map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
                                             <span class="min-w-0 break-words" x-text="selectedPo.supplier_location"></span>
                                         </dd>
+                                        <div class="mt-2.5">
+                                            <x-ui.pickup-route-map
+                                                height-class="h-52"
+                                                compact
+                                                address-expr="selectedPo?.supplier_location || ''"
+                                                supplier-name-expr="selectedPo?.supplier || 'Supplier Pickup Point'"
+                                            />
+                                        </div>
                                     </div>
                                 </dl>
                                 <template x-if="selectedPo.shipments.length > 0">

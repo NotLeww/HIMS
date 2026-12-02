@@ -2,6 +2,7 @@ import './bootstrap';
 import './offline-sync';
 
 import Alpine from 'alpinejs';
+import { registerPickupRouteMap } from './pickup-route-map';
 import { himsTheme, registerThemeWithAlpine } from './theme';
 
 window.Alpine = Alpine;
@@ -9,6 +10,7 @@ window.himsTheme = himsTheme;
 
 himsTheme.init();
 registerThemeWithAlpine(Alpine);
+registerPickupRouteMap(Alpine);
 
 Alpine.data('himsCountUp', ({ value, decimals = 0, duration = 1000 }) => ({
     display: new Intl.NumberFormat('en-US', {

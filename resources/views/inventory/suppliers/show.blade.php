@@ -703,6 +703,18 @@
                     <div class="md:col-span-2"><span class="text-xs font-semibold uppercase text-neutral-500">Registered Address</span><p class="mt-1 font-medium text-neutral-900">{{ $supplier->address ?: '—' }}</p></div>
                     <div><span class="text-xs font-semibold uppercase text-neutral-500">Billing Address</span><p class="mt-1 font-medium text-neutral-900">{{ $supplier->billing_address ?: '—' }}</p></div>
                     <div><span class="text-xs font-semibold uppercase text-neutral-500">Delivery Address</span><p class="mt-1 font-medium text-neutral-900">{{ $supplier->delivery_address ?: '—' }}</p></div>
+                    @if(filled($supplier->address) || filled($supplier->delivery_address))
+                        <div class="md:col-span-2 pt-1">
+                            <span class="text-xs font-semibold uppercase text-neutral-500">Pickup Location &amp; Route Map</span>
+                            <div class="mt-2">
+                                <x-ui.pickup-route-map
+                                    :address="$supplier->address ?: $supplier->delivery_address"
+                                    :supplier-name="$supplier->name"
+                                    height-class="h-64"
+                                />
+                            </div>
+                        </div>
+                    @endif
                     <div><span class="text-xs font-semibold uppercase text-neutral-500">Standard Lead Time</span><p class="mt-1 font-medium text-neutral-900">{{ $supplier->standard_lead_time_days !== null ? $supplier->standard_lead_time_days.' days' : '—' }}</p></div>
                     <div><span class="text-xs font-semibold uppercase text-neutral-500">Regulated Health Products</span><p class="mt-1 font-medium text-neutral-900">{{ $supplier->provides_regulated_health_products ? 'Yes (FDA Regulated)' : 'No' }}</p></div>
                     <div class="md:col-span-2"><span class="text-xs font-semibold uppercase text-neutral-500">Default Payment Terms</span><p class="mt-1 font-medium text-neutral-900">{{ $supplier->payment_terms ?: '—' }}</p></div>
