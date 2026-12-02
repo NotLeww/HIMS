@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminUserSyncController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DemandPlanController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\SupplierQuoteController;
 use App\Http\Middleware\EnforceDeviceSecurityForApiToken;
+use App\Http\Middleware\EnsureAdminApiKey;
 use App\Http\Middleware\EnsureFinanceApiKey;
 use App\Http\Middleware\EnsureFleetApiKey;
 use App\Http\Middleware\EnsureIdempotency;
@@ -59,6 +61,15 @@ Route::prefix('v1')->group(function () {
             Route::get('invoices/{invoiceNumber}', [FinanceIntegrationController::class, 'showInvoice']);
             Route::patch('invoices/{invoiceNumber}/payment-status', [FinanceIntegrationController::class, 'updateInvoicePaymentStatus']);
             Route::get('budgets', [FinanceIntegrationController::class, 'budgets']);
+        });
+
+    Route::prefix('integrations/admin')
+        ->middleware([EnsureAdminApiKey::class, 'throttle:60,1'])
+        ->group(function () {
+            Route::get('users', [AdminUserSyncController::class, 'index']);
+            Route::get('users/{identifier}', [AdminUserSyncController::class, 'show']);
+            Route::post('users', [AdminUserSyncController::class, 'store']);
+            Route::patch('users/{identifier}', [AdminUserSyncController::class, 'update']);
         });
 
     // Auth

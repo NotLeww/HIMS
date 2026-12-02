@@ -48,6 +48,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'activation_cancelled_by',
         'activation_cancellation_notice_sent_at',
         'employee_id',
+        'sas_user_id',
         'department',
         'phone',
         'avatar_path',

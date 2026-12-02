@@ -62,4 +62,8 @@ return [
         'api_key_sha256' => env('FINANCE_INTEGRATION_API_KEY_SHA256'),
     ],
 
+    'admin_integration' => [
+        'api_key_sha256' => env('ADMIN_INTEGRATION_API_KEY_SHA256'),
+    ],
+
 ];
