@@ -194,6 +194,32 @@ class FleetDeliveryApiTest extends TestCase
             ->assertJsonPath('state', 'not_found');
     }
 
+    public function test_scheduled_fleet_transport_sync_command_caches_status_for_issued_fleet_deliveries(): void
+    {
+        $requisition = $this->createRequisition('MR-TEST-FLEET-CRON', 'issued');
+        config()->set('services.fleet.transport_status_base_url', 'https://fleet.example.test');
+        config()->set('services.fleet.transport_status_api_key', 'synthetic-transport-read-key');
+
+        Http::fake([
+            'https://fleet.example.test/api/v1/integrations/deliveries/MR-TEST-FLEET-CRON/transport-status' => Http::response([
+                'reservation_status' => 'Completed',
+                'trip_status' => 'Completed',
+                'transport_status' => 'completed',
+                'delivery_proof_status' => 'recorded',
+            ], 200),
+        ]);
+
+        $this->artisan('fleet:sync-transport-status')->assertSuccessful();
+
+        $cached = app(\App\Services\Logistics\FleetTransportStatusService::class)->cached($requisition);
+        $this->assertNotNull($cached);
+        $this->assertTrue($cached['available']);
+        $this->assertSame('Completed', $cached['data']['trip_status']);
+        $this->assertSame('completed', $cached['data']['transport_status']);
+        $this->assertSame('recorded', $cached['data']['delivery_proof_status']);
+        $this->assertNull($requisition->fresh()->acknowledged_at);
+    }
+
     private function createRequisition(
         string $number,
         string $status,

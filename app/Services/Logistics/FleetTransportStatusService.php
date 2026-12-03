@@ -5,11 +5,26 @@ namespace App\Services\Logistics;
 use App\Models\MaterialRequisition;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
 class FleetTransportStatusService
 {
+    public const CACHE_TTL_SECONDS = 600;
+
+    public static function cacheKey(string $requisitionNumber): string
+    {
+        return 'fleet_transport_status:'.$requisitionNumber;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function cached(MaterialRequisition $requisition): ?array
+    {
+        $cached = Cache::get(self::cacheKey((string) $requisition->requisition_number));
+
+        return is_array($cached) ? $cached : null;
+    }
     /**
      * Query Logistics 2 for the live transport status of a Fleet-designated requisition.
      * Read-only: never mutates HIMS requisition status or department acknowledgment.
@@ -126,7 +141,7 @@ class FleetTransportStatusService
             ? $payload['timestamps']
             : (is_array($payload['actual_trip_timestamps'] ?? null) ? $payload['actual_trip_timestamps'] : []);
 
-        return [
+        $result = [
             'available' => true,
             'state' => 'ok',
             'message' => null,
@@ -140,18 +155,25 @@ class FleetTransportStatusService
                 'transport_status' => $payload['transport_status'] ?? $payload['status'] ?? null,
                 'delivery_proof_status' => $payload['delivery_proof_status'] ?? Arr::get($payload, 'delivery_proof.status'),
                 'timestamps' => array_filter([
+                    'requested_pickup_at' => $timestamps['requested_pickup_at'] ?? $payload['requested_pickup_at'] ?? null,
                     'reserved_at' => $timestamps['reserved_at'] ?? $payload['reserved_at'] ?? null,
                     'dispatched_at' => $timestamps['dispatched_at'] ?? $payload['dispatched_at'] ?? null,
+                    'started_at' => $timestamps['started_at'] ?? $payload['started_at'] ?? null,
                     'picked_up_at' => $timestamps['picked_up_at'] ?? $payload['picked_up_at'] ?? null,
                     'en_route_at' => $timestamps['en_route_at'] ?? $payload['en_route_at'] ?? null,
                     'departed_at' => $timestamps['departed_at'] ?? $payload['departed_at'] ?? null,
                     'arrived_at' => $timestamps['arrived_at'] ?? $payload['arrived_at'] ?? null,
                     'completed_at' => $timestamps['completed_at'] ?? $payload['completed_at'] ?? null,
                     'delivered_at' => $timestamps['delivered_at'] ?? $payload['delivered_at'] ?? null,
-                    'updated_at' => $timestamps['updated_at'] ?? $payload['updated_at'] ?? null,
+                    'proof_recorded_at' => $timestamps['proof_recorded_at'] ?? $payload['proof_recorded_at'] ?? null,
+                    'updated_at' => $timestamps['updated_at'] ?? $payload['updated_at'] ?? $payload['as_of'] ?? null,
                 ], fn ($value) => filled($value)),
             ],
             'checked_at' => $checkedAt,
         ];
+
+        Cache::put(self::cacheKey((string) $requisition->requisition_number), $result, self::CACHE_TTL_SECONDS);
+
+        return $result;
     }
 }

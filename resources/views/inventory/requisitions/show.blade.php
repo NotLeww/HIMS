@@ -304,12 +304,16 @@
                         loading: true,
                         payload: null,
                         error: null,
-                        async load() {
+                        pollTimer: null,
+                        async load(passive = false) {
+                            if (passive && document.hidden) return;
                             this.loading = true;
                             this.error = null;
                             try {
+                                const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+                                if (passive) headers['X-Session-Activity'] = 'passive';
                                 const res = await fetch('{{ route('inventory.requisitions.fleet-transport-status', $requisition) }}', {
-                                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                    headers,
                                     credentials: 'same-origin',
                                 });
                                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -320,6 +324,13 @@
                                 this.loading = false;
                             }
                         },
+                        startPolling() {
+                            this.load(false);
+                            this.pollTimer = setInterval(() => this.load(true), 120000);
+                        },
+                        destroy() {
+                            if (this.pollTimer) clearInterval(this.pollTimer);
+                        },
                         formatLabel(val) {
                             return String(val || '—').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
                         },
@@ -329,7 +340,7 @@
                             return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString();
                         },
                     }"
-                    x-init="load()"
+                    x-init="startPolling()"
                     class="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -372,8 +383,8 @@
                                         <dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="[payload.data.reservation_number, payload.data.reservation_status ? formatLabel(payload.data.reservation_status) : null].filter(Boolean).join(' · ') || '—'"></dd>
                                     </div>
                                     <div>
-                                        <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Dispatch</dt>
-                                        <dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="[payload.data.dispatch_number, payload.data.dispatch_status ? formatLabel(payload.data.dispatch_status) : null].filter(Boolean).join(' · ') || '—'"></dd>
+                                        <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Dispatch / Trip</dt>
+                                        <dd class="mt-0.5 font-mono font-medium text-neutral-900 dark:text-neutral-100" x-text="[payload.data.dispatch_number, payload.data.trip_status ? formatLabel(payload.data.trip_status) : (payload.data.dispatch_status ? formatLabel(payload.data.dispatch_status) : null)].filter(Boolean).join(' · ') || '—'"></dd>
                                     </div>
                                     <div>
                                         <dt class="text-[11px] text-neutral-500 dark:text-neutral-400">Delivery Proof</dt>
