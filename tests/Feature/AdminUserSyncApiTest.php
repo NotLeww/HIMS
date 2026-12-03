@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\AuditAction;
+use App\Enums\NotificationDestination;
+use App\Enums\NotificationPriority;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\AuditLog;
@@ -236,5 +238,62 @@ class AdminUserSyncApiTest extends TestCase
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('status');
+    }
+
+    public function test_new_administration_account_notifies_only_active_user_managers_without_duplicates(): void
+    {
+        $admin = User::factory()->administrator()->create();
+        $superAdmin = User::factory()->superAdministrator()->create();
+        $inventoryManager = User::factory()->inventoryManager()->create();
+        $inactiveAdmin = User::factory()->administrator()->inactive()->create();
+
+        $payload = [
+            'sas_user_id' => 'SAS-NOTIFY-001',
+            'email' => 'sync-notification@example.test',
+            'first_name' => 'Integration',
+            'surname' => 'Tester',
+            'department' => 'Administration',
+            'role' => UserRole::Viewer->value,
+            'send_activation_email' => false,
+        ];
+
+        $created = $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->postJson('/api/v1/integrations/admin/users', $payload)
+            ->assertCreated()
+            ->assertJsonPath('action', 'created');
+
+        $createdUserId = (int) $created->json('data.hims_user_id');
+
+        foreach ([$admin, $superAdmin] as $recipient) {
+            $notification = $recipient->fresh()->notifications()->sole();
+
+            $this->assertSame('New employee account received', $notification->data['title']);
+            $this->assertSame(NotificationPriority::Info->value, $notification->data['priority']);
+            $this->assertSame(NotificationDestination::UserManagement->value, $notification->data['destination']);
+            $this->assertSame($createdUserId, $notification->data['route_parameters']['user']);
+            $this->assertStringNotContainsString($payload['email'], $notification->data['message']);
+        }
+
+        $this->assertSame(0, $inventoryManager->fresh()->notifications()->count());
+        $this->assertSame(0, $inactiveAdmin->fresh()->notifications()->count());
+
+        $adminNotification = $admin->fresh()->notifications()->sole();
+        $this->actingAs($admin)
+            ->get(route('notifications.open', $adminNotification->id))
+            ->assertRedirect(route('admin.users.show', $createdUserId));
+
+        $superAdminNotification = $superAdmin->fresh()->notifications()->sole();
+        $this->actingAs($superAdmin)
+            ->get(route('notifications.open', $superAdminNotification->id))
+            ->assertRedirect(route('super-admin.users.show', $createdUserId));
+
+        $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->postJson('/api/v1/integrations/admin/users', $payload)
+            ->assertOk()
+            ->assertJsonPath('action', 'unchanged')
+            ->assertJsonPath('unchanged', true);
+
+        $this->assertSame(1, $admin->fresh()->notifications()->count());
+        $this->assertSame(1, $superAdmin->fresh()->notifications()->count());
     }
 }

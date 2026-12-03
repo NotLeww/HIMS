@@ -35,7 +35,7 @@ Optional query params: `per_page` (`1–100`, default `25`), `page`, `updated_si
 `POST /api/v1/integrations/admin/users`
 
 - **If `sas_user_id` or `email` matches an existing mutable internal staff user:** links `sas_user_id` without changing `hims_user_id`, applies any profile/role/department updates, and returns `200 OK` (`"action": "linked" | "updated" | "unchanged"`).
-- **If no existing user matches:** creates a new account in `pending_activation` status with an auto-generated `EMP-XXXX` identifier (unless a unique `employee_id` is supplied), sends the standard HIMS account-activation email (when `send_activation_email` is `true`, the default), and returns `201 Created` (`"action": "created"`).
+- **If no existing user matches:** creates a new account in `pending_activation` status with an auto-generated `EMP-XXXX` identifier (unless a unique `employee_id` is supplied), notifies active HIMS administrators who can manage users, sends the standard HIMS account-activation email (when `send_activation_email` is `true`, the default), and returns `201 Created` (`"action": "created"`). The in-app notification opens the provisioned user's HIMS record and is deduplicated per recipient.
 
 Allowed `role` values:
 `administrator`, `inventory_manager`, `warehouse_staff`, `pharmacy_staff`, `finance_reviewer`, `auditor`, `viewer`

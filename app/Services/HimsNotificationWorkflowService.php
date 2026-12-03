@@ -26,6 +26,19 @@ class HimsNotificationWorkflowService
         private readonly HimsNotificationService $notifications,
     ) {}
 
+    public function administrationAccountProvisioned(User $user): void
+    {
+        $this->notifications->sendToPermission(
+            Permission::ManageUsers,
+            "admin-sync:user:{$user->id}:provisioned",
+            'New employee account received',
+            "Administration provisioned {$user->name} ({$user->employee_id}) as {$user->role->label()}. Account activation is pending.",
+            NotificationPriority::Info,
+            NotificationDestination::UserManagement,
+            ['user' => $user->id],
+        );
+    }
+
     public function supplierProfileSubmitted(Supplier $supplier, User $actor): void
     {
         $this->notifications->sendToPermission(

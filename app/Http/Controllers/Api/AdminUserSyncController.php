@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\AccountCreated;
 use App\Services\AuditLogger;
+use App\Services\HimsNotificationWorkflowService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -82,8 +83,11 @@ class AdminUserSyncController extends Controller
         return response()->json(['data' => $this->payload($user)]);
     }
 
-    public function store(Request $request, AuditLogger $audit): JsonResponse
-    {
+    public function store(
+        Request $request,
+        AuditLogger $audit,
+        HimsNotificationWorkflowService $notifications,
+    ): JsonResponse {
         $validated = $request->validate([
             'sas_user_id' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email:rfc', 'max:255'],
@@ -179,8 +183,12 @@ class AdminUserSyncController extends Controller
             return ['user' => $user->fresh(), 'action' => 'created', 'status_code' => 201];
         });
 
-        if ($result['action'] === 'created' && $sendActivationEmail) {
-            $result['user']->notify(new AccountCreated);
+        if ($result['action'] === 'created') {
+            $notifications->administrationAccountProvisioned($result['user']);
+
+            if ($sendActivationEmail) {
+                $result['user']->notify(new AccountCreated);
+            }
         }
 
         return response()->json([

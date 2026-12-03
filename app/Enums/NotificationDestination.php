@@ -27,6 +27,7 @@ enum NotificationDestination: string
     case QualityControl = 'quality_control';
     case GoodsReceipt = 'goods_receipt';
     case WarehouseTask = 'warehouse_task';
+    case UserManagement = 'user_management';
     case SupplierManagement = 'supplier_management';
     case SupplierCompanyProfile = 'supplier_company_profile';
     case SupplierCompliance = 'supplier_compliance';
@@ -54,6 +55,7 @@ enum NotificationDestination: string
             self::GoodsReceipt => $user->hasPermission(Permission::ViewInventory)
                 || $user->hasPermission(Permission::ReceivePurchaseOrder),
             self::WarehouseTask => $user->hasPermission(Permission::ViewWarehouseTasks),
+            self::UserManagement => $user->hasPermission(Permission::ManageUsers),
             self::SupplierManagement => $user->hasPermission(Permission::ViewSuppliers),
             self::SupplierCompanyProfile, self::SupplierCompliance, self::SupplierCatalog => $user->hasPermission(Permission::SupplierManageProfile)
                 && $this->belongsToSupplier($user, $parameters),
@@ -85,6 +87,9 @@ enum NotificationDestination: string
                 ->exists(),
             self::WarehouseTask => WarehouseTask::query()
                 ->whereKey((int) ($parameters['task'] ?? 0))->exists(),
+            self::UserManagement => User::query()
+                ->whereKey((int) ($parameters['user'] ?? 0))
+                ->exists(),
             self::Procurement => empty($parameters['purchase_order'])
                 || PurchaseOrder::query()
                     ->visibleInPipeline()
@@ -129,6 +134,10 @@ enum NotificationDestination: string
             self::WarehouseTask => route('inventory.warehouse-tasks.show', [
                 'warehouseTask' => (int) ($parameters['task'] ?? 0),
             ]),
+            self::UserManagement => route(
+                $user->isSuperAdministrator() ? 'super-admin.users.show' : 'admin.users.show',
+                ['user' => (int) ($parameters['user'] ?? 0)],
+            ),
             self::SupplierManagement => route('inventory.suppliers.show', [
                 'supplier' => (int) ($parameters['supplier'] ?? 0),
             ]),
