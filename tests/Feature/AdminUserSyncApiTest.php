@@ -7,6 +7,7 @@ use App\Enums\NotificationDestination;
 use App\Enums\NotificationPriority;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Models\AdminAccountRequest;
 use App\Models\AuditLog;
 use App\Models\Supplier;
 use App\Models\User;
@@ -295,5 +296,155 @@ class AdminUserSyncApiTest extends TestCase
 
         $this->assertSame(1, $admin->fresh()->notifications()->count());
         $this->assertSame(1, $superAdmin->fresh()->notifications()->count());
+    }
+
+    public function test_hims_can_submit_account_requests_and_admin_can_pull_fulfill_or_reject_them(): void
+    {
+        Notification::fake();
+        $this->withoutVite();
+
+        $admin = User::factory()->administrator()->create();
+
+        // 1. HIMS Admin submits a staff account request via web UI route.
+        $this->actingAs($admin)
+            ->post(route('admin.users.account-requests.store'), [
+                'form_context' => 'request_admin_account',
+                'first_name' => 'Elena',
+                'middle_name' => 'Reyes',
+                'surname' => 'Gomez',
+                'email' => 'elena.gomez@example.test',
+                'department' => 'Warehouse',
+                'role' => UserRole::WarehouseStaff->value,
+                'justification' => 'New receiving clerk for Central Supply',
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $requestRecord = AdminAccountRequest::where('email', 'elena.gomez@example.test')->firstOrFail();
+        $this->assertSame(AdminAccountRequest::STATUS_PENDING, $requestRecord->status);
+        $this->assertStringStartsWith('AR-', $requestRecord->request_number);
+
+        // SuperAdministrator role is rejected on account requests.
+        $this->actingAs($admin)
+            ->post(route('admin.users.account-requests.store'), [
+                'form_context' => 'request_admin_account',
+                'first_name' => 'Blocked',
+                'surname' => 'Super',
+                'email' => 'blocked.super@example.test',
+                'department' => 'Administration',
+                'role' => UserRole::SuperAdministrator->value,
+            ])
+            ->assertSessionHasErrors('role');
+
+        // Duplicate pending email is rejected.
+        $this->actingAs($admin)
+            ->post(route('admin.users.account-requests.store'), [
+                'form_context' => 'request_admin_account',
+                'first_name' => 'Elena',
+                'surname' => 'Gomez',
+                'email' => 'elena.gomez@example.test',
+                'department' => 'Warehouse',
+                'role' => UserRole::WarehouseStaff->value,
+            ])
+            ->assertSessionHasErrors('email');
+
+        // UI displays the queued request.
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee($requestRecord->request_number)
+            ->assertSee('Pending Admin Sync');
+
+        // 2. Admin (SAS) pulls pending requests via API.
+        $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->getJson('/api/v1/integrations/admin/account-requests')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.request_number', $requestRecord->request_number)
+            ->assertJsonPath('data.0.email', 'elena.gomez@example.test')
+            ->assertJsonPath('data.0.role', UserRole::WarehouseStaff->value)
+            ->assertJsonPath('data.0.status', AdminAccountRequest::STATUS_PENDING);
+
+        // 3. Admin approves and pushes the user via POST /users -> auto-fulfills the pending request.
+        $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->postJson('/api/v1/integrations/admin/users', [
+                'sas_user_id' => 'SAS-REQ-001',
+                'request_id' => $requestRecord->request_number,
+                'email' => 'elena.gomez@example.test',
+                'first_name' => 'Elena',
+                'middle_name' => 'Reyes',
+                'surname' => 'Gomez',
+                'department' => 'Warehouse',
+                'role' => UserRole::WarehouseStaff->value,
+                'reviewed_by_name' => 'Jeric',
+                'send_activation_email' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('action', 'created')
+            ->assertJsonPath('fulfilled_request_number', $requestRecord->request_number);
+
+        $requestRecord->refresh();
+        $this->assertSame(AdminAccountRequest::STATUS_PROVISIONED, $requestRecord->status);
+        $this->assertSame('SAS-REQ-001', $requestRecord->sas_user_id);
+        $this->assertNotNull($requestRecord->provisioned_user_id);
+        $this->assertSame('Jeric', $requestRecord->reviewed_by_name);
+
+        // Already provisioned request cannot be rejected.
+        $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->patchJson("/api/v1/integrations/admin/account-requests/{$requestRecord->request_number}/reject", [
+                'rejection_reason' => 'Too late',
+            ])
+            ->assertUnprocessable();
+
+        // 4. Second request can be rejected by Admin (SAS) idempotently.
+        $this->actingAs($admin)
+            ->post(route('admin.users.account-requests.store'), [
+                'form_context' => 'request_admin_account',
+                'first_name' => 'Marco',
+                'surname' => 'Diaz',
+                'email' => 'marco.diaz@example.test',
+                'department' => 'Pharmacy',
+                'role' => UserRole::PharmacyStaff->value,
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $secondRequest = AdminAccountRequest::where('email', 'marco.diaz@example.test')->firstOrFail();
+
+        $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->patchJson("/api/v1/integrations/admin/account-requests/{$secondRequest->request_number}/reject", [
+                'rejection_reason' => 'Not yet onboarded in HR 1',
+                'reviewed_by_name' => 'Jeric',
+            ])
+            ->assertOk()
+            ->assertJsonPath('unchanged', false)
+            ->assertJsonPath('data.status', AdminAccountRequest::STATUS_REJECTED)
+            ->assertJsonPath('data.rejection_reason', 'Not yet onboarded in HR 1');
+
+        // Idempotent retry on reject.
+        $this->withHeader('X-API-Key', self::ADMIN_KEY)
+            ->patchJson("/api/v1/integrations/admin/account-requests/{$secondRequest->request_number}/reject", [
+                'rejection_reason' => 'Not yet onboarded in HR 1',
+            ])
+            ->assertOk()
+            ->assertJsonPath('unchanged', true);
+
+        // 5. Third pending request can be cancelled by HIMS admin.
+        $this->actingAs($admin)
+            ->post(route('admin.users.account-requests.store'), [
+                'form_context' => 'request_admin_account',
+                'first_name' => 'Liza',
+                'surname' => 'Cruz',
+                'email' => 'liza.cruz@example.test',
+                'department' => 'Finance',
+                'role' => UserRole::FinanceReviewer->value,
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $thirdRequest = AdminAccountRequest::where('email', 'liza.cruz@example.test')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.account-requests.cancel', $thirdRequest))
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame(AdminAccountRequest::STATUS_CANCELLED, $thirdRequest->fresh()->status);
     }
 }

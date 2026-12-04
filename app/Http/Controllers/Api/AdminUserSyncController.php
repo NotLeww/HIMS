@@ -6,6 +6,7 @@ use App\Enums\AuditAction;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AdminAccountRequest;
 use App\Models\User;
 use App\Notifications\AccountCreated;
 use App\Services\AuditLogger;
@@ -26,7 +27,7 @@ class AdminUserSyncController extends Controller
      *
      * @var array<int, string>
      */
-    private const ASSIGNABLE_ROLES = [
+    public const ASSIGNABLE_ROLES = [
         UserRole::Administrator->value,
         UserRole::InventoryManager->value,
         UserRole::WarehouseStaff->value,
@@ -99,6 +100,8 @@ class AdminUserSyncController extends Controller
             'role' => ['required', 'string', Rule::in(self::ASSIGNABLE_ROLES)],
             'employee_id' => ['nullable', 'string', 'max:50'],
             'send_activation_email' => ['nullable', 'boolean'],
+            'request_id' => ['nullable', 'string', 'max:64'],
+            'reviewed_by_name' => ['nullable', 'string', 'max:150'],
         ]);
 
         $email = strtolower(trim($validated['email']));
@@ -125,11 +128,19 @@ class AdminUserSyncController extends Controller
                 $updates = $this->buildProfileUpdates($existing, $validated, $email, $sasUserId);
 
                 if ($updates === []) {
-                    return ['user' => $existing, 'action' => 'unchanged', 'status_code' => 200];
+                    $fulfilledRequest = $this->fulfillPendingAccountRequest($existing, $sasUserId, $validated);
+
+                    return [
+                        'user' => $existing,
+                        'action' => 'unchanged',
+                        'status_code' => 200,
+                        'fulfilled_request' => $fulfilledRequest,
+                    ];
                 }
 
                 $existing->fill($updates);
                 $existing->save();
+                $fulfilledRequest = $this->fulfillPendingAccountRequest($existing, $sasUserId, $validated);
 
                 $audit->record(
                     action: AuditAction::UpdatedUser,
@@ -145,6 +156,7 @@ class AdminUserSyncController extends Controller
                     'user' => $existing->fresh(),
                     'action' => $wasLinked ? 'updated' : 'linked',
                     'status_code' => 200,
+                    'fulfilled_request' => $fulfilledRequest,
                 ];
             }
 
@@ -170,6 +182,7 @@ class AdminUserSyncController extends Controller
                 'department' => trim($validated['department']),
             ]);
             $user->save();
+            $fulfilledRequest = $this->fulfillPendingAccountRequest($user, $sasUserId, $validated);
 
             $audit->record(
                 action: AuditAction::CreatedUser,
@@ -180,7 +193,12 @@ class AdminUserSyncController extends Controller
                 source: 'admin_integration',
             );
 
-            return ['user' => $user->fresh(), 'action' => 'created', 'status_code' => 201];
+            return [
+                'user' => $user->fresh(),
+                'action' => 'created',
+                'status_code' => 201,
+                'fulfilled_request' => $fulfilledRequest,
+            ];
         });
 
         if ($result['action'] === 'created') {
@@ -195,6 +213,7 @@ class AdminUserSyncController extends Controller
             'data' => $this->payload($result['user']),
             'action' => $result['action'],
             'unchanged' => $result['action'] === 'unchanged',
+            'fulfilled_request_number' => $result['fulfilled_request']?->request_number,
         ], $result['status_code']);
     }
 
@@ -449,6 +468,199 @@ class AdminUserSyncController extends Controller
             'department' => $user->department,
             'role' => $user->role?->value,
             'status' => $user->status?->value,
+        ];
+    }
+
+    public function accountRequests(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'status' => ['nullable', 'string', Rule::in([...AdminAccountRequest::STATUSES, 'all'])],
+            'updated_since' => ['nullable', 'date'],
+        ]);
+
+        $status = $validated['status'] ?? AdminAccountRequest::STATUS_PENDING;
+
+        $query = AdminAccountRequest::query()
+            ->with(['requestedBy:id,name,employee_id,email', 'provisionedUser:id,employee_id,status'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        if (! empty($validated['updated_since'])) {
+            $query->where('updated_at', '>=', Carbon::parse($validated['updated_since']));
+        }
+
+        $requests = $query->paginate((int) ($validated['per_page'] ?? 25));
+        $requests->getCollection()->transform(fn (AdminAccountRequest $item): array => $this->accountRequestPayload($item));
+
+        return response()->json($requests);
+    }
+
+    public function showAccountRequest(string $identifier): JsonResponse
+    {
+        $accountRequest = $this->findAccountRequest($identifier);
+        $accountRequest->loadMissing(['requestedBy:id,name,employee_id,email', 'provisionedUser:id,employee_id,status']);
+
+        return response()->json(['data' => $this->accountRequestPayload($accountRequest)]);
+    }
+
+    public function rejectAccountRequest(Request $request, string $identifier, AuditLogger $audit): JsonResponse
+    {
+        $validated = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:500'],
+            'reviewed_by_name' => ['nullable', 'string', 'max:150'],
+        ]);
+
+        $reason = trim($validated['rejection_reason']);
+        $reviewer = filled($validated['reviewed_by_name'] ?? null)
+            ? trim((string) $validated['reviewed_by_name'])
+            : 'Administration (SAS)';
+
+        $result = DB::transaction(function () use ($identifier, $reason, $reviewer, $audit): array {
+            $accountRequest = $this->findAccountRequest($identifier, lock: true);
+
+            if ($accountRequest->status === AdminAccountRequest::STATUS_REJECTED && $accountRequest->rejection_reason === $reason) {
+                return ['request' => $accountRequest, 'unchanged' => true];
+            }
+
+            if (! $accountRequest->isPending()) {
+                throw ValidationException::withMessages([
+                    'status' => ["Account request {$accountRequest->request_number} is already {$accountRequest->status} and cannot be rejected."],
+                ]);
+            }
+
+            $old = [
+                'status' => $accountRequest->status,
+                'rejection_reason' => $accountRequest->rejection_reason,
+            ];
+
+            $accountRequest->update([
+                'status' => AdminAccountRequest::STATUS_REJECTED,
+                'rejection_reason' => $reason,
+                'reviewed_by_name' => $reviewer,
+                'reviewed_at' => now(),
+            ]);
+
+            $audit->record(
+                action: AuditAction::RejectedAdminAccountRequest,
+                target: $accountRequest,
+                description: "Administration rejected staff account request {$accountRequest->request_number} ({$accountRequest->email}).",
+                targetName: $accountRequest->fullName(),
+                oldValues: $old,
+                newValues: [
+                    'status' => $accountRequest->status,
+                    'rejection_reason' => $accountRequest->rejection_reason,
+                    'reviewed_by_name' => $accountRequest->reviewed_by_name,
+                ],
+                source: 'admin_integration',
+            );
+
+            return ['request' => $accountRequest->fresh(['requestedBy:id,name,employee_id,email', 'provisionedUser:id,employee_id,status']), 'unchanged' => false];
+        });
+
+        return response()->json([
+            'data' => $this->accountRequestPayload($result['request']),
+            'unchanged' => $result['unchanged'],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function fulfillPendingAccountRequest(User $user, string $sasUserId, array $validated): ?AdminAccountRequest
+    {
+        $requestId = filled($validated['request_id'] ?? null) ? trim((string) $validated['request_id']) : null;
+
+        $query = AdminAccountRequest::query()
+            ->where('status', AdminAccountRequest::STATUS_PENDING)
+            ->lockForUpdate();
+
+        $pending = null;
+        if ($requestId !== null) {
+            $pending = (clone $query)
+                ->where(function (Builder $q) use ($requestId): void {
+                    $q->where('request_number', $requestId);
+                    if (ctype_digit($requestId)) {
+                        $q->orWhere('id', (int) $requestId);
+                    }
+                })
+                ->first();
+        }
+
+        if (! $pending) {
+            $pending = (clone $query)
+                ->whereRaw('LOWER(email) = ?', [strtolower($user->email)])
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        if (! $pending) {
+            return null;
+        }
+
+        $pending->update([
+            'status' => AdminAccountRequest::STATUS_PROVISIONED,
+            'provisioned_user_id' => $user->id,
+            'sas_user_id' => $sasUserId,
+            'reviewed_by_name' => filled($validated['reviewed_by_name'] ?? null)
+                ? trim((string) $validated['reviewed_by_name'])
+                : 'Administration (SAS)',
+            'reviewed_at' => now(),
+        ]);
+
+        return $pending;
+    }
+
+    private function findAccountRequest(string $identifier, bool $lock = false): AdminAccountRequest
+    {
+        $trimmed = trim($identifier);
+        $query = AdminAccountRequest::query()->where(function (Builder $q) use ($trimmed): void {
+            $q->where('request_number', $trimmed);
+            if (ctype_digit($trimmed)) {
+                $q->orWhere('id', (int) $trimmed);
+            }
+        });
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->firstOrFail();
+    }
+
+    /** @return array<string, mixed> */
+    private function accountRequestPayload(AdminAccountRequest $item): array
+    {
+        return [
+            'id' => $item->id,
+            'request_number' => $item->request_number,
+            'status' => $item->status,
+            'first_name' => $item->first_name,
+            'middle_name' => $item->middle_name,
+            'surname' => $item->surname,
+            'full_name' => $item->fullName(),
+            'email' => $item->email,
+            'department' => $item->department,
+            'role' => $item->role,
+            'role_label' => $item->roleLabel(),
+            'justification' => $item->justification,
+            'requested_by' => $item->requestedBy ? [
+                'name' => $item->requestedBy->name,
+                'employee_id' => $item->requestedBy->employee_id,
+                'email' => $item->requestedBy->email,
+            ] : null,
+            'sas_user_id' => $item->sas_user_id,
+            'provisioned_hims_user_id' => $item->provisioned_user_id,
+            'provisioned_employee_id' => $item->provisionedUser?->employee_id,
+            'reviewed_by_name' => $item->reviewed_by_name,
+            'rejection_reason' => $item->rejection_reason,
+            'reviewed_at' => $item->reviewed_at?->toISOString(),
+            'created_at' => $item->created_at?->toISOString(),
+            'updated_at' => $item->updated_at?->toISOString(),
         ];
     }
 }

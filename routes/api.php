@@ -72,6 +72,9 @@ Route::prefix('v1')->group(function () {
             Route::get('users/{identifier}', [AdminUserSyncController::class, 'show']);
             Route::post('users', [AdminUserSyncController::class, 'store']);
             Route::patch('users/{identifier}', [AdminUserSyncController::class, 'update']);
+            Route::get('account-requests', [AdminUserSyncController::class, 'accountRequests']);
+            Route::get('account-requests/{identifier}', [AdminUserSyncController::class, 'showAccountRequest']);
+            Route::patch('account-requests/{identifier}/reject', [AdminUserSyncController::class, 'rejectAccountRequest']);
         });
 
     Route::prefix('integrations/pharmacy')

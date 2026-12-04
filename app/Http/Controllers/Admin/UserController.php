@@ -3,15 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ActivationCancellationReason;
+use App\Enums\AuditAction;
 use App\Enums\Permission;
 use App\Enums\UserDepartment;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Http\Controllers\Api\AdminUserSyncController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\AdminAccountRequest;
 use App\Models\User;
 use App\Notifications\AccountCreated;
+use App\Services\AuditLogger;
 use App\Services\UserAccountService;
 use App\Services\SupplierInvitationService;
 use App\Support\AuthenticationContext;
@@ -84,6 +88,15 @@ class UserController extends Controller implements HasMiddleware
             'users' => $users,
             'roles' => UserRole::options(),
             'createRoles' => $this->accounts->assignableRoles($request->user()),
+            'requestableRoles' => array_map(
+                static fn (string $value): UserRole => UserRole::from($value),
+                AdminUserSyncController::ASSIGNABLE_ROLES,
+            ),
+            'accountRequests' => AdminAccountRequest::query()
+                ->with(['requestedBy:id,name,employee_id', 'provisionedUser:id,employee_id'])
+                ->latest('id')
+                ->limit(20)
+                ->get(),
             'statuses' => UserStatus::filterOptions(),
             'departments' => UserDepartment::options(),
             'filters' => $request->only(['search', 'role', 'status']),
@@ -307,5 +320,96 @@ class UserController extends Controller implements HasMiddleware
         $user->sendEmailVerificationNotification();
 
         return $redirect->with('success', sprintf('A new verification email was sent to %s.', $user->email));
+    }
+
+    public function storeAccountRequest(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'surname' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email:rfc', 'max:255'],
+            'department' => ['required', 'string', Rule::in(array_keys(UserDepartment::options()))],
+            'role' => ['required', 'string', Rule::in(AdminUserSyncController::ASSIGNABLE_ROLES)],
+            'justification' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+
+        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            throw ValidationException::withMessages([
+                'email' => ['An account with this email already exists in HIMS.'],
+            ]);
+        }
+
+        if (AdminAccountRequest::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('status', AdminAccountRequest::STATUS_PENDING)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'email' => ['A pending Administration (SAS) account request already exists for this email.'],
+            ]);
+        }
+
+        $accountRequest = AdminAccountRequest::create([
+            'request_number' => AdminAccountRequest::generateRequestNumber(),
+            'first_name' => trim($validated['first_name']),
+            'middle_name' => filled($validated['middle_name'] ?? null) ? trim((string) $validated['middle_name']) : null,
+            'surname' => trim($validated['surname']),
+            'email' => $email,
+            'department' => trim($validated['department']),
+            'role' => $validated['role'],
+            'justification' => filled($validated['justification'] ?? null) ? trim((string) $validated['justification']) : null,
+            'status' => AdminAccountRequest::STATUS_PENDING,
+            'requested_by_user_id' => $request->user()->id,
+        ]);
+
+        $audit->record(
+            action: AuditAction::RequestedAdminAccount,
+            target: $accountRequest,
+            actor: $request->user(),
+            description: "Submitted staff account request {$accountRequest->request_number} for {$accountRequest->email} to Administration (SAS).",
+            targetName: $accountRequest->fullName(),
+            newValues: [
+                'request_number' => $accountRequest->request_number,
+                'email' => $accountRequest->email,
+                'department' => $accountRequest->department,
+                'role' => $accountRequest->role,
+                'status' => $accountRequest->status,
+            ],
+        );
+
+        return redirect()
+            ->route(AuthenticationContext::administrationRoute('users.index'))
+            ->with('success', "Account request {$accountRequest->request_number} submitted to Administration (SAS) queue. It will appear on their next sync.");
+    }
+
+    public function cancelAccountRequest(Request $request, AdminAccountRequest $accountRequest, AuditLogger $audit): RedirectResponse
+    {
+        if (! $accountRequest->isPending()) {
+            return redirect()
+                ->route(AuthenticationContext::administrationRoute('users.index'))
+                ->with('warning', "Account request {$accountRequest->request_number} is already {$accountRequest->status}.");
+        }
+
+        $accountRequest->update([
+            'status' => AdminAccountRequest::STATUS_CANCELLED,
+            'reviewed_by_name' => $request->user()->name,
+            'reviewed_at' => now(),
+        ]);
+
+        $audit->record(
+            action: AuditAction::CancelledAdminAccountRequest,
+            target: $accountRequest,
+            actor: $request->user(),
+            description: "Cancelled pending staff account request {$accountRequest->request_number} ({$accountRequest->email}).",
+            targetName: $accountRequest->fullName(),
+            oldValues: ['status' => AdminAccountRequest::STATUS_PENDING],
+            newValues: ['status' => AdminAccountRequest::STATUS_CANCELLED],
+        );
+
+        return redirect()
+            ->route(AuthenticationContext::administrationRoute('users.index'))
+            ->with('success', "Account request {$accountRequest->request_number} was cancelled.");
     }
 }

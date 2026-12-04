@@ -1,9 +1,14 @@
 <x-app-layout full-width>
     @php($openCreateUserModal = request()->routeIs('admin.users.create', 'super-admin.users.create') || (old('form_context') === 'create_user' && $errors->any()))
+    @php($openRequestAccountModal = old('form_context') === 'request_admin_account' && $errors->any())
     @php($openEditUserModal = isset($editUser))
 
     @if ($openCreateUserModal)
         <div x-data x-init="$nextTick(() => $dispatch('open-modal', 'create-user-modal'))"></div>
+    @endif
+
+    @if ($openRequestAccountModal)
+        <div x-data x-init="$nextTick(() => $dispatch('open-modal', 'request-admin-account-modal'))"></div>
     @endif
 
     @if ($openEditUserModal)
@@ -18,11 +23,12 @@
         :breadcrumbs="['Home' => route(\App\Support\AuthenticationContext::dashboardRoute()), 'User Management' => null]">
         <x-slot:actions>
             <x-ui.button variant="secondary" :href="route(\App\Support\AuthenticationContext::administrationRoute('permissions'))" icon="shield-check">Access Control</x-ui.button>
+            <x-ui.button type="button" variant="secondary" icon="paper-airplane" x-data x-on:click="$dispatch('open-modal', 'request-admin-account-modal')">Request from Admin</x-ui.button>
             <x-ui.button type="button" icon="plus" x-data x-on:click="$dispatch('open-modal', 'create-user-modal')">Add User</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 
-    @if ($errors->any() && ! $errors->cancelActivation->any() && old('form_context') !== 'create_user' && ! $openEditUserModal)
+    @if ($errors->any() && ! $errors->cancelActivation->any() && ! in_array(old('form_context'), ['create_user', 'request_admin_account'], true) && ! $openEditUserModal)
         <x-ui.alert variant="danger" title="That change was not applied">
             <ul class="space-y-0.5 list-disc list-inside">
                 @foreach ($errors->all() as $error)
@@ -73,6 +79,97 @@
             </div>
         </form>
     </x-ui.card>
+
+    @if (isset($accountRequests) && $accountRequests->isNotEmpty())
+        <x-ui.card
+            title="Administration (SAS) Account Requests"
+            subtitle="Staff account requests queued for Administration approval and sync."
+            :padding="false">
+            <x-slot:actions>
+                <x-ui.button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon="paper-airplane"
+                    x-data
+                    x-on:click="$dispatch('open-modal', 'request-admin-account-modal')">
+                    New Request
+                </x-ui.button>
+            </x-slot:actions>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-neutral-200 text-sm">
+                    <thead class="bg-neutral-50 text-xs font-medium uppercase tracking-wider text-neutral-500">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 text-left">Request</th>
+                            <th scope="col" class="px-4 py-3 text-left">Staff Member</th>
+                            <th scope="col" class="px-4 py-3 text-left">Role &amp; Department</th>
+                            <th scope="col" class="px-4 py-3 text-left">Status</th>
+                            <th scope="col" class="px-4 py-3 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-200 bg-white">
+                        @foreach ($accountRequests as $req)
+                            @php($reqBadgeVariant = match ($req->status) {
+                                \App\Models\AdminAccountRequest::STATUS_PROVISIONED => 'success',
+                                \App\Models\AdminAccountRequest::STATUS_REJECTED => 'danger',
+                                \App\Models\AdminAccountRequest::STATUS_CANCELLED => 'neutral',
+                                default => 'warning',
+                            })
+                            <tr>
+                                <td class="px-4 py-3 align-top whitespace-nowrap">
+                                    <div class="font-mono text-xs font-semibold text-neutral-900">{{ $req->request_number }}</div>
+                                    <div class="text-xs text-neutral-500">{{ $req->created_at?->format('M d, Y h:i A') }}</div>
+                                </td>
+                                <td class="px-4 py-3 align-top">
+                                    <div class="font-medium text-neutral-900">{{ $req->fullName() }}</div>
+                                    <div class="text-xs text-neutral-500">{{ $req->email }}</div>
+                                    @if (filled($req->justification))
+                                        <div class="mt-1 text-xs text-neutral-500">{{ $req->justification }}</div>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 align-top whitespace-nowrap">
+                                    <x-ui.badge variant="neutral">{{ $req->roleLabel() }}</x-ui.badge>
+                                    <div class="mt-1 text-xs text-neutral-600">{{ $req->department }}</div>
+                                </td>
+                                <td class="px-4 py-3 align-top">
+                                    <x-ui.badge :variant="$reqBadgeVariant" dot>{{ $req->statusLabel() }}</x-ui.badge>
+                                    @if (filled($req->sas_user_id))
+                                        <div class="mt-1 font-mono text-[11px] text-neutral-500">SAS ID: {{ $req->sas_user_id }}</div>
+                                    @endif
+                                    @if (filled($req->rejection_reason))
+                                        <div class="mt-1 text-xs text-danger-600">{{ $req->rejection_reason }}</div>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+                                    @if ($req->isPending())
+                                        <form method="POST"
+                                              action="{{ route(\App\Support\AuthenticationContext::administrationRoute('users.account-requests.cancel'), $req) }}"
+                                              data-confirm-title="Cancel account request?"
+                                              data-confirm-message="This will remove {{ $req->request_number }} from the Administration (SAS) pending sync queue."
+                                              data-confirm-label="Cancel Request">
+                                            @csrf
+                                            @method('PATCH')
+                                            <x-ui.button type="submit" variant="secondary" size="sm">Cancel</x-ui.button>
+                                        </form>
+                                    @elseif ($req->provisioned_user_id)
+                                        <x-ui.button
+                                            variant="secondary"
+                                            size="sm"
+                                            :href="route(\App\Support\AuthenticationContext::administrationRoute('users.show'), $req->provisioned_user_id)">
+                                            View Account
+                                        </x-ui.button>
+                                    @else
+                                        <span class="text-xs text-neutral-400">—</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-ui.card>
+    @endif
 
     <x-ui.card
         class="users-accounts-table"
@@ -643,6 +740,106 @@
             <x-ui.button type="button" variant="secondary" x-data x-on:click="$dispatch('close-modal', 'role-permissions-modal')">
                 Close
             </x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    {{-- Request Staff Account from Administration (SAS) Modal --}}
+    <x-ui.modal name="request-admin-account-modal" title="Request Staff Account from Administration (SAS)" maxWidth="2xl">
+        <form id="request-admin-account-form"
+              method="POST"
+              action="{{ route(\App\Support\AuthenticationContext::administrationRoute('users.account-requests.store')) }}"
+              class="space-y-4"
+              autocomplete="off">
+            @csrf
+            <input type="hidden" name="form_context" value="request_admin_account">
+
+            <div class="rounded-lg border border-primary-200 bg-primary-50/70 px-3 py-2.5 text-xs text-primary-900">
+                Submit a staff account request to the Administration (SAS) approval queue. Once Administration syncs and approves this request, the account will be provisioned automatically in HIMS and an activation email will be sent to the user.
+            </div>
+
+            @if ($errors->any() && old('form_context') === 'request_admin_account')
+                <x-ui.alert variant="danger" title="Could not submit account request">
+                    <ul class="list-inside list-disc space-y-0.5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </x-ui.alert>
+            @endif
+
+            <div class="grid gap-4 sm:grid-cols-3">
+                <x-ui.field
+                    name="first_name"
+                    label="First Name"
+                    :value="old('form_context') === 'request_admin_account' ? old('first_name') : null"
+                    required
+                    placeholder="e.g. Maria" />
+
+                <x-ui.field
+                    name="middle_name"
+                    label="Middle Name"
+                    :value="old('form_context') === 'request_admin_account' ? old('middle_name') : null"
+                    placeholder="Optional" />
+
+                <x-ui.field
+                    name="surname"
+                    label="Surname"
+                    :value="old('form_context') === 'request_admin_account' ? old('surname') : null"
+                    required
+                    placeholder="e.g. Santos" />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-ui.field
+                    name="email"
+                    label="Work Email"
+                    type="email"
+                    :value="old('form_context') === 'request_admin_account' ? old('email') : null"
+                    required
+                    placeholder="e.g. maria.santos@djnrmhs.gov.ph" />
+
+                <x-ui.field
+                    name="department"
+                    label="Department"
+                    type="select"
+                    :value="old('form_context') === 'request_admin_account' ? old('department') : null"
+                    :options="$departments"
+                    placeholder="Select a department"
+                    required />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-ui.field
+                    name="role"
+                    label="Requested Role"
+                    type="select"
+                    required>
+                    <option value="">Select a role</option>
+                    @foreach (($requestableRoles ?? []) as $roleOption)
+                        <option value="{{ $roleOption->value }}"
+                                @selected(old('form_context') === 'request_admin_account' && old('role') === $roleOption->value)>
+                            {{ $roleOption->label() }}
+                        </option>
+                    @endforeach
+                </x-ui.field>
+
+                <x-ui.field
+                    name="justification"
+                    label="Notes / Justification (Optional)"
+                    :value="old('form_context') === 'request_admin_account' ? old('justification') : null"
+                    placeholder="e.g. New warehouse receiving clerk for Central Supply" />
+            </div>
+        </form>
+
+        <x-slot:footer>
+            <div class="flex justify-end gap-2">
+                <x-ui.button type="button" variant="secondary" x-data x-on:click="$dispatch('close-modal', 'request-admin-account-modal')">
+                    Cancel
+                </x-ui.button>
+                <x-ui.button type="submit" form="request-admin-account-form" icon="paper-airplane" data-loading-text="Submitting request...">
+                    Submit Request
+                </x-ui.button>
+            </div>
         </x-slot:footer>
     </x-ui.modal>
 </x-app-layout>

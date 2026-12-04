@@ -65,3 +65,30 @@ Supports optional fields: `sas_user_id`, `email`, `first_name`, `middle_name`, `
   - Protected / `SuperAdministrator` accounts return `403 Forbidden`.
   - Demoting or deactivating the last active administrator returns `422 Unprocessable Entity`.
   - Activating a `pending_activation` user before password setup returns `422 Unprocessable Entity`.
+
+### 5. Pull Staff Account Requests Queue (LOG 1 → Admin Sync)
+`GET /api/v1/integrations/admin/account-requests`
+
+Optional query params:
+- `status`: `pending` (default), `provisioned`, `rejected`, `cancelled`, or `all`
+- `per_page`: `1–100` (default `25`)
+- `updated_since`: ISO-8601 date/timestamp
+
+`GET /api/v1/integrations/admin/account-requests/{identifier}`
+- `{identifier}` matches `request_number` (e.g., `AR-20261204-0001`) or numeric `id`.
+
+**How Admin approves & fulfills a request:**
+Call the existing `POST /api/v1/integrations/admin/users` with the approved user payload (and optional `"request_id": "AR-20261204-0001"` and `"reviewed_by_name": "Jeric"`). HIMS automatically creates/links the user, sends the activation email, marks the matching pending request as `provisioned` (matching by `request_id` or `email`), and returns `"fulfilled_request_number"` in the response.
+
+### 6. Reject a Pending Account Request
+`PATCH /api/v1/integrations/admin/account-requests/{identifier}/reject`
+
+Body:
+```json
+{
+  "rejection_reason": "Employee not yet cleared in HR 1.",
+  "reviewed_by_name": "Jeric"
+}
+```
+- Idempotent if already rejected with the same reason.
+- Returns `422 Unprocessable Entity` if the request is already `provisioned` or `cancelled`.

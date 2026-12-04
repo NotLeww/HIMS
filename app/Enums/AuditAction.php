@@ -7,6 +7,9 @@ enum AuditAction: string
     case CreatedUser = 'created_user';
     case UpdatedUser = 'updated_user';
     case DeletedUser = 'deleted_user';
+    case RequestedAdminAccount = 'requested_admin_account';
+    case CancelledAdminAccountRequest = 'cancelled_admin_account_request';
+    case RejectedAdminAccountRequest = 'rejected_admin_account_request';
     case LoggedIn = 'logged_in';
     case FailedLogin = 'failed_login';
     case LoggedOut = 'logged_out';
@@ -186,6 +189,9 @@ enum AuditAction: string
             self::CreatedUser => 'Created User',
             self::UpdatedUser => 'Updated User',
             self::DeletedUser => 'Deleted User',
+            self::RequestedAdminAccount => 'Requested Admin Account',
+            self::CancelledAdminAccountRequest => 'Cancelled Admin Account Request',
+            self::RejectedAdminAccountRequest => 'Rejected Admin Account Request',
             self::LoggedIn => 'Logged In',
             self::FailedLogin => 'Failed Login',
             self::LoggedOut => 'Logged Out',
@@ -394,7 +400,16 @@ enum AuditAction: string
                 self::SessionReplaced,
                 self::SuspiciousLoginBlocked,
             ], true) => 'Authentication',
-            in_array($this, [self::CreatedUser, self::UpdatedUser, self::DeletedUser, self::ArchivedUser, self::UnarchivedUser], true) => 'User Administration',
+            in_array($this, [
+                self::CreatedUser,
+                self::UpdatedUser,
+                self::DeletedUser,
+                self::ArchivedUser,
+                self::UnarchivedUser,
+                self::RequestedAdminAccount,
+                self::CancelledAdminAccountRequest,
+                self::RejectedAdminAccountRequest,
+            ], true) => 'User Administration',
             str_contains($this->value, 'privacy_request')
                 || str_contains($this->value, 'privacy_package')
                 || str_contains($this->value, 'security_incident')

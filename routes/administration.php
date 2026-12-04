@@ -15,6 +15,8 @@ Route::get('audit-trail/{auditLog}', [AuditLogController::class, 'show'])->name(
 Route::get('users', [UserController::class, 'index'])->name('users.index');
 Route::get('users/create', [UserController::class, 'create'])->name('users.create');
 Route::post('users', [UserController::class, 'store'])->name('users.store');
+Route::post('users/account-requests', [UserController::class, 'storeAccountRequest'])->name('users.account-requests.store');
+Route::patch('users/account-requests/{accountRequest}/cancel', [UserController::class, 'cancelAccountRequest'])->name('users.account-requests.cancel');
 Route::post('users/confirm-password', [UserController::class, 'confirmPassword'])->name('users.confirm-password');
 Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
 Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
