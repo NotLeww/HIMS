@@ -60,4 +60,5 @@ Sample `POST` body:
 ```
 
 - Always scoped to `department: "Pharmacy"` (`CC-PHARM`) and defaults line allocation strategy to `FEFO`.
+- Also accepts PMS field aliases: `pms_request_id`, `requesting_department`, `request_date`, `priority` (`Normal`/`Low`/`Routine` -> `routine`, `High`/`Urgent` -> `urgent`, `Emergency`/`STAT`/`Critical` -> `stat_emergency`), `purpose`, `remarks`, and per-line `medicine_code` (alias for `sku`), `quantity_requested` (alias for `quantity`), `product_name`, `form_strength`, `stock_at_request`, `quantity_fulfilled`, `unit`, and `specifications`.
 - Returns `201 Created` with the created `requisition_number` (`MR-YYYYMMDD-XXXX`).

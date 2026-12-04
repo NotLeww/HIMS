@@ -136,10 +136,38 @@ class PharmacyIntegrationController extends Controller
     public function storeRequisition(Request $request, IssuanceEngine $issuanceEngine): JsonResponse
     {
         $rawLines = $request->input('items', $request->input('lines'));
-        $request->merge(['items' => $rawLines]);
+        if (is_array($rawLines)) {
+            $rawLines = array_map(static function ($line) {
+                if (! is_array($line)) {
+                    return $line;
+                }
+
+                if (! array_key_exists('sku', $line) && array_key_exists('medicine_code', $line)) {
+                    $line['sku'] = $line['medicine_code'];
+                }
+
+                if (! array_key_exists('quantity', $line)
+                    && ! array_key_exists('requested_quantity', $line)
+                    && array_key_exists('quantity_requested', $line)) {
+                    $line['quantity'] = $line['quantity_requested'];
+                }
+
+                return $line;
+            }, $rawLines);
+        }
+
+        $mergePayload = ['items' => $rawLines];
+        if (! $request->filled('urgency') && $request->filled('priority')) {
+            $mergePayload['urgency'] = $this->normalizePriorityToUrgency((string) $request->input('priority'));
+        }
+        $request->merge($mergePayload);
 
         $validated = $request->validate([
+            'pms_request_id' => ['nullable', 'max:100'],
             'external_reference' => ['nullable', 'string', 'max:100'],
+            'requesting_department' => ['nullable', 'string', 'max:100'],
+            'request_date' => ['nullable', 'date'],
+            'priority' => ['nullable', 'string', 'max:50'],
             'urgency' => ['nullable', Rule::in(['routine', 'urgent', 'stat_emergency'])],
             'required_date' => ['nullable', 'date', 'after_or_equal:today'],
             'delivery_method' => ['nullable', Rule::in(['fleet', 'department_pickup', 'other'])],
@@ -150,13 +178,23 @@ class PharmacyIntegrationController extends Controller
             'delivery_contact_phone' => ['nullable', 'string', 'max:40'],
             'delivery_window_start' => ['nullable', 'date_format:H:i', 'required_with:delivery_window_end', 'before:delivery_window_end'],
             'delivery_window_end' => ['nullable', 'date_format:H:i', 'required_with:delivery_window_start', 'after:delivery_window_start'],
+            'purpose' => ['nullable', 'string', 'max:500'],
+            'remarks' => ['nullable', 'string', 'max:500'],
             'justification' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.sku' => ['required_without:items.*.item_id', 'nullable', 'string', 'max:100'],
+            'items.*.medicine_code' => ['nullable', 'string', 'max:100'],
             'items.*.item_id' => ['required_without:items.*.sku', 'nullable', 'integer'],
             'items.*.quantity' => ['required_without:items.*.requested_quantity', 'nullable', 'integer', 'min:1'],
             'items.*.requested_quantity' => ['required_without:items.*.quantity', 'nullable', 'integer', 'min:1'],
-            'items.*.notes' => ['nullable', 'string', 'max:255'],
+            'items.*.quantity_requested' => ['nullable', 'integer', 'min:1'],
+            'items.*.product_name' => ['nullable', 'string', 'max:255'],
+            'items.*.form_strength' => ['nullable', 'string', 'max:150'],
+            'items.*.stock_at_request' => ['nullable', 'integer', 'min:0'],
+            'items.*.quantity_fulfilled' => ['nullable', 'integer', 'min:0'],
+            'items.*.unit' => ['nullable', 'string', 'max:50'],
+            'items.*.specifications' => ['nullable', 'string', 'max:500'],
+            'items.*.notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $resolvedLines = [];
@@ -179,11 +217,17 @@ class PharmacyIntegrationController extends Controller
             }
 
             $qty = (int) ($line['quantity'] ?? $line['requested_quantity'] ?? 0);
+            $lineNotes = array_filter([
+                filled($line['notes'] ?? null) ? trim((string) $line['notes']) : null,
+                filled($line['specifications'] ?? null) ? trim((string) $line['specifications']) : null,
+                filled($line['form_strength'] ?? null) ? 'Form/Strength: '.trim((string) $line['form_strength']) : null,
+                isset($line['stock_at_request']) ? 'PMS Stock at Request: '.(int) $line['stock_at_request'] : null,
+            ]);
             $resolvedLines[] = [
                 'item_id' => $item->id,
                 'requested_quantity' => $qty,
                 'allocation_strategy' => 'FEFO',
-                'notes' => $line['notes'] ?? null,
+                'notes' => $lineNotes !== [] ? implode(' | ', $lineNotes) : null,
             ];
         }
 
@@ -198,9 +242,17 @@ class PharmacyIntegrationController extends Controller
         }
 
         $deliveryMethod = $validated['delivery_method'] ?? 'department_pickup';
+        $pmsNarrative = implode(' — ', array_filter([
+            filled($validated['purpose'] ?? null) ? trim((string) $validated['purpose']) : null,
+            filled($validated['remarks'] ?? null) ? trim((string) $validated['remarks']) : null,
+        ]));
         $justificationParts = array_filter([
+            filled($validated['pms_request_id'] ?? null) ? 'PMS ID: '.trim((string) $validated['pms_request_id']) : null,
             filled($validated['external_reference'] ?? null) ? 'PMS Ref: '.trim((string) $validated['external_reference']) : null,
-            filled($validated['justification'] ?? null) ? trim((string) $validated['justification']) : 'Pharmacy replenishment requisition via PMS integration.',
+            filled($validated['request_date'] ?? null) ? 'Request Date: '.trim((string) $validated['request_date']) : null,
+            filled($validated['justification'] ?? null)
+                ? trim((string) $validated['justification'])
+                : ($pmsNarrative !== '' ? $pmsNarrative : 'Pharmacy replenishment requisition via PMS integration.'),
         ]);
 
         try {
@@ -227,6 +279,16 @@ class PharmacyIntegrationController extends Controller
         $requisition->load($this->requisitionRelations());
 
         return response()->json(['data' => $this->requisitionPayload($requisition)], 201);
+    }
+
+    private function normalizePriorityToUrgency(string $priority): string
+    {
+        return match (strtolower(trim($priority))) {
+            'normal', 'low', 'routine' => 'routine',
+            'high', 'urgent' => 'urgent',
+            'emergency', 'stat', 'stat_emergency', 'critical' => 'stat_emergency',
+            default => strtolower(trim($priority)),
+        };
     }
 
     private function pharmacyRequisitionsQuery(): Builder

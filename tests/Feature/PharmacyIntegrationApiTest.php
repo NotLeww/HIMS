@@ -195,4 +195,71 @@ class PharmacyIntegrationApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.requisition_number', $reqNumber);
     }
+
+    public function test_pharmacy_can_submit_pms_formatted_supply_request_payload(): void
+    {
+        User::factory()->pharmacyStaff()->create(['status' => UserStatus::Active]);
+        InventoryItem::create([
+            'sku' => 'FCAST-MASK-3PLY',
+            'name' => '3-Ply Surgical Face Mask',
+            'dosage_form_strength' => '3-Ply',
+            'unit' => 'box',
+            'quantity_on_hand' => 200,
+            'reserved_quantity' => 0,
+            'reorder_level' => 20,
+            'status' => 'active',
+        ]);
+
+        // Unknown priority fails validation cleanly.
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'priority' => 'SuperDuperInvalid',
+                'items' => [
+                    ['medicine_code' => 'FCAST-MASK-3PLY', 'quantity_requested' => 10],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('urgency');
+
+        $response = $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'pms_request_id' => 1,
+                'external_reference' => 'POR-20261204-0001',
+                'requesting_department' => 'Pharmacy',
+                'request_date' => '2026-12-04',
+                'priority' => 'Normal',
+                'purpose' => 'Pharmacy stock replenishment',
+                'remarks' => 'Regular inventory replenishment',
+                'items' => [
+                    [
+                        'medicine_code' => 'FCAST-MASK-3PLY',
+                        'product_name' => '3-Ply Surgical Face Mask',
+                        'form_strength' => '3-Ply',
+                        'stock_at_request' => 15,
+                        'quantity_requested' => 100,
+                        'quantity_fulfilled' => 50,
+                        'unit' => 'Box',
+                        'specifications' => 'Standard 3-ply surgical mask',
+                    ],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'pending_approval')
+            ->assertJsonPath('data.department', 'Pharmacy')
+            ->assertJsonPath('data.cost_center.code', 'CC-PHARM')
+            ->assertJsonPath('data.urgency', 'routine')
+            ->assertJsonPath('data.items.0.sku', 'FCAST-MASK-3PLY')
+            ->assertJsonPath('data.items.0.requested_quantity', 100)
+            ->assertJsonPath('data.items.0.issued_quantity', 0);
+
+        $reqNumber = $response->json('data.requisition_number');
+        $requisition = MaterialRequisition::with('lines')->where('requisition_number', $reqNumber)->firstOrFail();
+
+        $this->assertStringContainsString('PMS ID: 1', (string) $requisition->justification);
+        $this->assertStringContainsString('PMS Ref: POR-20261204-0001', (string) $requisition->justification);
+        $this->assertStringContainsString('Pharmacy stock replenishment', (string) $requisition->justification);
+        $this->assertStringContainsString('Regular inventory replenishment', (string) $requisition->justification);
+        $this->assertStringContainsString('Standard 3-ply surgical mask', (string) $requisition->lines->first()->notes);
+        $this->assertStringContainsString('PMS Stock at Request: 15', (string) $requisition->lines->first()->notes);
+    }
 }
