@@ -69,4 +69,8 @@ return [
         'api_key_sha256' => env('ADMIN_INTEGRATION_API_KEY_SHA256'),
     ],
 
+    'pharmacy' => [
+        'api_key_sha256' => env('PHARMACY_INTEGRATION_API_KEY_SHA256'),
+    ],
+
 ];

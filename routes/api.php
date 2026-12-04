@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\Inventory\QualityControlController;
 use App\Http\Controllers\Api\Inventory\ReplenishmentController;
 use App\Http\Controllers\Api\Inventory\WarehouseTaskController;
 use App\Http\Controllers\Api\InventoryItemController;
+use App\Http\Controllers\Api\PharmacyIntegrationController;
 use App\Http\Controllers\Api\Procurement\AwardController;
 use App\Http\Controllers\Api\Procurement\EvaluationController;
 use App\Http\Controllers\Api\Procurement\OrderGenerationController;
@@ -31,6 +32,7 @@ use App\Http\Middleware\EnsureAdminApiKey;
 use App\Http\Middleware\EnsureFinanceApiKey;
 use App\Http\Middleware\EnsureFleetApiKey;
 use App\Http\Middleware\EnsureIdempotency;
+use App\Http\Middleware\EnsurePharmacyApiKey;
 use Illuminate\Support\Facades\Route;
 
 foreach (['adjustmentId', 'batchId', 'countId', 'itemId', 'reqId', 'rfqId'] as $parameter) {
@@ -70,6 +72,16 @@ Route::prefix('v1')->group(function () {
             Route::get('users/{identifier}', [AdminUserSyncController::class, 'show']);
             Route::post('users', [AdminUserSyncController::class, 'store']);
             Route::patch('users/{identifier}', [AdminUserSyncController::class, 'update']);
+        });
+
+    Route::prefix('integrations/pharmacy')
+        ->middleware([EnsurePharmacyApiKey::class, 'throttle:60,1'])
+        ->group(function () {
+            Route::get('catalog', [PharmacyIntegrationController::class, 'catalog']);
+            Route::get('catalog/{identifier}', [PharmacyIntegrationController::class, 'showCatalogItem']);
+            Route::get('requisitions', [PharmacyIntegrationController::class, 'requisitions']);
+            Route::get('requisitions/{requisitionNumber}', [PharmacyIntegrationController::class, 'showRequisition']);
+            Route::post('requisitions', [PharmacyIntegrationController::class, 'storeRequisition']);
         });
 
     // Auth

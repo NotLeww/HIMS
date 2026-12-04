@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserStatus;
+use App\Models\CostCenter;
+use App\Models\InventoryItem;
+use App\Models\ItemBatch;
+use App\Models\ItemStockLevel;
+use App\Models\MaterialRequisition;
+use App\Models\StorageLocation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PharmacyIntegrationApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PHARMACY_KEY = 'synthetic-pharmacy-integration-key-for-tests';
+
+    private const FLEET_KEY = 'synthetic-fleet-integration-key-for-tests';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('services.pharmacy.api_key_sha256', hash('sha256', self::PHARMACY_KEY));
+        config()->set('services.fleet.api_key_sha256', hash('sha256', self::FLEET_KEY));
+    }
+
+    public function test_pharmacy_endpoints_enforce_dedicated_api_key_and_fail_closed(): void
+    {
+        $this->getJson('/api/v1/integrations/pharmacy/catalog')->assertUnauthorized();
+
+        $this->withHeader('X-API-Key', self::FLEET_KEY)
+            ->getJson('/api/v1/integrations/pharmacy/catalog')
+            ->assertUnauthorized();
+
+        config()->set('services.pharmacy.api_key_sha256', '');
+
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson('/api/v1/integrations/pharmacy/catalog')
+            ->assertServiceUnavailable();
+    }
+
+    public function test_pharmacy_can_query_catalog_fefo_batches_and_submit_isolated_requisitions(): void
+    {
+        $pharmacyStaff = User::factory()->pharmacyStaff()->create(['status' => UserStatus::Active]);
+        $location = StorageLocation::create([
+            'name' => 'Central Pharmacy Warehouse',
+            'code' => 'WH-PHARM-01',
+            'type' => 'warehouse',
+            'status' => 'active',
+        ]);
+        $medicine = InventoryItem::create([
+            'sku' => 'MED-AMOX-500',
+            'barcode_value' => '4800001112223',
+            'pndf_code' => 'PNDF-AMOX-500',
+            'name' => 'Amoxicillin 500mg Capsule',
+            'generic_name' => 'Amoxicillin',
+            'dosage_form_strength' => '500mg Capsule',
+            'unit' => 'box',
+            'regulatory_category' => 'PRESCRIPTION',
+            'quantity_on_hand' => 100,
+            'reserved_quantity' => 10,
+            'reorder_level' => 20,
+            'status' => 'active',
+        ]);
+        InventoryItem::create([
+            'sku' => 'MED-INACTIVE-01',
+            'name' => 'Retired Medicine',
+            'unit' => 'box',
+            'status' => 'inactive',
+        ]);
+
+        $soonerExpiry = today()->addMonths(3)->toDateString();
+        $laterExpiry = today()->addYear()->toDateString();
+        $batchLater = ItemBatch::create([
+            'item_id' => $medicine->id,
+            'batch_number' => 'BATCH-LATER',
+            'expiry_date' => $laterExpiry,
+            'status' => 'active',
+        ]);
+        $batchSooner = ItemBatch::create([
+            'item_id' => $medicine->id,
+            'batch_number' => 'BATCH-SOONER',
+            'expiry_date' => $soonerExpiry,
+            'status' => 'active',
+        ]);
+        ItemStockLevel::create([
+            'item_id' => $medicine->id,
+            'storage_location_id' => $location->id,
+            'item_batch_id' => $batchLater->id,
+            'quantity' => 60,
+            'reserved_quantity' => 0,
+        ]);
+        ItemStockLevel::create([
+            'item_id' => $medicine->id,
+            'storage_location_id' => $location->id,
+            'item_batch_id' => $batchSooner->id,
+            'quantity' => 40,
+            'reserved_quantity' => 10,
+        ]);
+
+        // 1. Catalog returns active items only with FEFO-ordered batches.
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson('/api/v1/integrations/pharmacy/catalog?in_stock_only=1')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.sku', 'MED-AMOX-500')
+            ->assertJsonPath('data.0.pndf_code', 'PNDF-AMOX-500')
+            ->assertJsonPath('data.0.available_quantity', 90)
+            ->assertJsonPath('data.0.nearest_expiry_date', $soonerExpiry)
+            ->assertJsonPath('data.0.batches.0.batch_number', 'BATCH-SOONER')
+            ->assertJsonPath('data.0.batches.0.available_quantity', 30)
+            ->assertJsonPath('data.0.batches.1.batch_number', 'BATCH-LATER');
+
+        // Lookup by PNDF code works; inactive item returns 404.
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson('/api/v1/integrations/pharmacy/catalog/PNDF-AMOX-500')
+            ->assertOk()
+            ->assertJsonPath('data.sku', 'MED-AMOX-500');
+
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson('/api/v1/integrations/pharmacy/catalog/MED-INACTIVE-01')
+            ->assertNotFound();
+
+        // 2. Non-Pharmacy requisition must not be visible to Pharmacy API.
+        $surgeryCostCenter = CostCenter::resolveForDepartment('Surgery');
+        $surgeryReq = MaterialRequisition::create([
+            'requisition_number' => 'MR-SURGERY-PRIVATE',
+            'requesting_user_id' => $pharmacyStaff->id,
+            'department' => 'Surgery',
+            'cost_center_id' => $surgeryCostCenter?->id,
+            'required_date' => today()->addDay(),
+            'status' => 'pending_approval',
+            'urgency' => 'routine',
+        ]);
+
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson("/api/v1/integrations/pharmacy/requisitions/{$surgeryReq->requisition_number}")
+            ->assertNotFound();
+
+        // 3. Validation checks on POST /requisitions.
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'required_date' => today()->subDay()->toDateString(),
+                'items' => [['sku' => 'MED-AMOX-500', 'quantity' => 5]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('required_date');
+
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'delivery_method' => 'fleet',
+                'items' => [['sku' => 'MED-AMOX-500', 'quantity' => 5]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['destination_location', 'delivery_contact_name']);
+
+        // 4. Submit valid Pharmacy replenishment requisition.
+        $created = $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'external_reference' => 'PMS-REQ-2026-0042',
+                'urgency' => 'urgent',
+                'required_date' => today()->addDays(2)->toDateString(),
+                'delivery_method' => 'fleet',
+                'destination_location' => 'Main Building, Ground Floor, Central Pharmacy',
+                'delivery_contact_name' => 'Chief Pharmacist',
+                'justification' => 'Weekly ward stock replenishment',
+                'items' => [
+                    ['sku' => 'MED-AMOX-500', 'quantity' => 25],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'pending_approval')
+            ->assertJsonPath('data.department', 'Pharmacy')
+            ->assertJsonPath('data.cost_center.code', 'CC-PHARM')
+            ->assertJsonPath('data.items.0.sku', 'MED-AMOX-500')
+            ->assertJsonPath('data.items.0.requested_quantity', 25)
+            ->assertJsonPath('data.items.0.allocation_strategy', 'FEFO');
+
+        $reqNumber = $created->json('data.requisition_number');
+
+        // Pharmacy list shows only the Pharmacy requisition (excludes Surgery).
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson('/api/v1/integrations/pharmacy/requisitions')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.requisition_number', $reqNumber);
+
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->getJson("/api/v1/integrations/pharmacy/requisitions/{$reqNumber}")
+            ->assertOk()
+            ->assertJsonPath('data.requisition_number', $reqNumber);
+    }
+}
