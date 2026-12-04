@@ -23,8 +23,10 @@
         :breadcrumbs="['Home' => route(\App\Support\AuthenticationContext::dashboardRoute()), 'User Management' => null]">
         <x-slot:actions>
             <x-ui.button variant="secondary" :href="route(\App\Support\AuthenticationContext::administrationRoute('permissions'))" icon="shield-check">Access Control</x-ui.button>
-            <x-ui.button type="button" variant="secondary" icon="paper-airplane" x-data x-on:click="$dispatch('open-modal', 'request-admin-account-modal')">Request from Admin</x-ui.button>
-            <x-ui.button type="button" icon="plus" x-data x-on:click="$dispatch('open-modal', 'create-user-modal')">Add User</x-ui.button>
+            @if (auth()->user()?->isSuperAdministrator())
+                <x-ui.button type="button" variant="secondary" icon="plus" x-data x-on:click="$dispatch('open-modal', 'create-user-modal')">Add User (Local)</x-ui.button>
+            @endif
+            <x-ui.button type="button" icon="paper-airplane" x-data x-on:click="$dispatch('open-modal', 'request-admin-account-modal')">Request Account</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 

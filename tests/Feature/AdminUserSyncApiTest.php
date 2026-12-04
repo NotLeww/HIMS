@@ -347,12 +347,21 @@ class AdminUserSyncApiTest extends TestCase
             ])
             ->assertSessionHasErrors('email');
 
-        // UI displays the queued request.
+        // UI displays the queued request; normal Admin sees Request Account only, Super Admin keeps Add User (Local).
         $this->actingAs($admin)
             ->get(route('admin.users.index'))
             ->assertOk()
             ->assertSee($requestRecord->request_number)
-            ->assertSee('Pending Admin Sync');
+            ->assertSee('Pending Admin Sync')
+            ->assertSee('Request Account')
+            ->assertDontSee('Add User (Local)');
+
+        $superAdmin = User::factory()->superAdministrator()->create();
+        $this->actingAs($superAdmin, 'super_admin')
+            ->get(route('super-admin.users.index'))
+            ->assertOk()
+            ->assertSee('Request Account')
+            ->assertSee('Add User (Local)');
 
         // 2. Admin (SAS) pulls pending requests via API.
         $this->withHeader('X-API-Key', self::ADMIN_KEY)
