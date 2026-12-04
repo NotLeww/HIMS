@@ -136,6 +136,29 @@ class PharmacyIntegrationController extends Controller
     public function storeRequisition(Request $request, IssuanceEngine $issuanceEngine): JsonResponse
     {
         $rawLines = $request->input('items', $request->input('lines'));
+        if ($rawLines === null && (
+            $request->filled('product_name')
+            || $request->filled('sku')
+            || $request->filled('medicine_code')
+            || $request->filled('item_id')
+        )) {
+            $rawLines = [$request->only([
+                'item_id',
+                'sku',
+                'medicine_code',
+                'quantity',
+                'requested_quantity',
+                'quantity_requested',
+                'product_name',
+                'form_strength',
+                'stock_at_request',
+                'quantity_fulfilled',
+                'unit',
+                'specifications',
+                'notes',
+            ])];
+        }
+
         if (is_array($rawLines)) {
             $rawLines = array_map(static function ($line) {
                 if (! is_array($line)) {
@@ -182,13 +205,13 @@ class PharmacyIntegrationController extends Controller
             'remarks' => ['nullable', 'string', 'max:500'],
             'justification' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
-            'items.*.sku' => ['required_without:items.*.item_id', 'nullable', 'string', 'max:100'],
+            'items.*.sku' => ['required_without_all:items.*.item_id,items.*.product_name', 'nullable', 'string', 'max:100'],
             'items.*.medicine_code' => ['nullable', 'string', 'max:100'],
-            'items.*.item_id' => ['required_without:items.*.sku', 'nullable', 'integer'],
+            'items.*.item_id' => ['required_without_all:items.*.sku,items.*.product_name', 'nullable', 'integer'],
             'items.*.quantity' => ['required_without:items.*.requested_quantity', 'nullable', 'integer', 'min:1'],
             'items.*.requested_quantity' => ['required_without:items.*.quantity', 'nullable', 'integer', 'min:1'],
             'items.*.quantity_requested' => ['nullable', 'integer', 'min:1'],
-            'items.*.product_name' => ['nullable', 'string', 'max:255'],
+            'items.*.product_name' => ['required_without_all:items.*.sku,items.*.item_id', 'nullable', 'string', 'max:255'],
             'items.*.form_strength' => ['nullable', 'string', 'max:150'],
             'items.*.stock_at_request' => ['nullable', 'integer', 'min:0'],
             'items.*.quantity_fulfilled' => ['nullable', 'integer', 'min:0'],
@@ -199,22 +222,7 @@ class PharmacyIntegrationController extends Controller
 
         $resolvedLines = [];
         foreach ($validated['items'] as $index => $line) {
-            $item = null;
-            if (! empty($line['item_id'])) {
-                $item = InventoryItem::query()->where('status', 'active')->find((int) $line['item_id']);
-            } elseif (filled($line['sku'] ?? null)) {
-                $sku = trim((string) $line['sku']);
-                $item = InventoryItem::query()
-                    ->where('status', 'active')
-                    ->where(fn (Builder $q) => $q->where('sku', $sku)->orWhere('barcode_value', $sku)->orWhere('pndf_code', $sku))
-                    ->first();
-            }
-
-            if (! $item) {
-                throw ValidationException::withMessages([
-                    "items.{$index}.sku" => ['Active catalog item not found for the supplied SKU or item_id.'],
-                ]);
-            }
+            $item = $this->resolveCatalogItem($line, $index);
 
             $qty = (int) ($line['quantity'] ?? $line['requested_quantity'] ?? 0);
             $lineNotes = array_filter([
@@ -279,6 +287,174 @@ class PharmacyIntegrationController extends Controller
         $requisition->load($this->requisitionRelations());
 
         return response()->json(['data' => $this->requisitionPayload($requisition)], 201);
+    }
+
+    /**
+     * @param  array<string, mixed>  $line
+     */
+    private function resolveCatalogItem(array $line, int $index): InventoryItem
+    {
+        if (! empty($line['item_id'])) {
+            $byId = InventoryItem::query()->where('status', 'active')->find((int) $line['item_id']);
+            if ($byId) {
+                return $byId;
+            }
+        }
+
+        $sku = filled($line['sku'] ?? null) ? trim((string) $line['sku']) : '';
+        if ($sku !== '') {
+            $lowerSku = mb_strtolower($sku);
+            $byCode = InventoryItem::query()
+                ->where('status', 'active')
+                ->where(fn (Builder $q) => $q
+                    ->whereRaw('LOWER(sku) = ?', [$lowerSku])
+                    ->orWhereRaw('LOWER(barcode_value) = ?', [$lowerSku])
+                    ->orWhereRaw('LOWER(pndf_code) = ?', [$lowerSku]))
+                ->first();
+
+            if ($byCode) {
+                return $byCode;
+            }
+        }
+
+        $productName = filled($line['product_name'] ?? null) ? trim((string) $line['product_name']) : '';
+        $formStrength = filled($line['form_strength'] ?? null) ? trim((string) $line['form_strength']) : '';
+
+        if ($productName !== '') {
+            $queryTokens = $this->tokenizeCatalogText(trim("{$productName} {$formStrength}"));
+            $nameTokens = $this->tokenizeCatalogText($productName);
+            $anchor = $nameTokens[0] ?? '';
+
+            if ($queryTokens !== [] && $anchor !== '') {
+                $likeTerm = '%'.$anchor.'%';
+                $candidates = InventoryItem::query()
+                    ->where('status', 'active')
+                    ->where(fn (Builder $q) => $q
+                        ->whereRaw('LOWER(name) LIKE ?', [$likeTerm])
+                        ->orWhereRaw('LOWER(generic_name) LIKE ?', [$likeTerm])
+                        ->orWhereRaw('LOWER(brand_name) LIKE ?', [$likeTerm]))
+                    ->get(['id', 'sku', 'name', 'generic_name', 'brand_name', 'dosage_form_strength', 'unit']);
+
+                // Tier 2: exact normalized name/strength match
+                $combinedNormalized = $this->normalizeCatalogText(trim("{$productName} {$formStrength}"));
+                $productOnlyNormalized = $this->normalizeCatalogText($productName);
+
+                $exactMatches = $candidates->filter(function (InventoryItem $candidate) use ($combinedNormalized, $productOnlyNormalized): bool {
+                    $candidateNames = array_filter([
+                        $this->normalizeCatalogText((string) $candidate->name),
+                        $this->normalizeCatalogText(trim("{$candidate->name} {$candidate->dosage_form_strength}")),
+                        $this->normalizeCatalogText(trim("{$candidate->generic_name} {$candidate->dosage_form_strength}")),
+                    ]);
+
+                    return in_array($combinedNormalized, $candidateNames, true)
+                        || ($combinedNormalized === $productOnlyNormalized && in_array($productOnlyNormalized, $candidateNames, true));
+                })->values();
+
+                if ($exactMatches->count() === 1) {
+                    return $exactMatches->first();
+                }
+
+                // Tier 3: order-independent token match (only when uniquely matched)
+                $tokenMatches = $candidates->filter(function (InventoryItem $candidate) use ($queryTokens): bool {
+                    $candidateTokens = $this->tokenizeCatalogText(implode(' ', array_filter([
+                        $candidate->name,
+                        $candidate->generic_name,
+                        $candidate->brand_name,
+                        $candidate->dosage_form_strength,
+                    ])));
+
+                    if ($candidateTokens === []) {
+                        return false;
+                    }
+
+                    return array_diff($queryTokens, $candidateTokens) === [];
+                })->values();
+
+                if ($tokenMatches->count() === 1) {
+                    return $tokenMatches->first();
+                }
+
+                if ($tokenMatches->count() > 1) {
+                    $descriptor = $this->formatUnmatchedItemDescriptor($sku, $productName, $formStrength);
+                    throw ValidationException::withMessages([
+                        "items.{$index}.product_name" => [
+                            "Multiple active catalog items matched {$descriptor}. Supply a specific catalog SKU or form/strength.",
+                        ],
+                    ]);
+                }
+            }
+        }
+
+        $errorKey = $sku !== '' ? "items.{$index}.sku" : "items.{$index}.product_name";
+        $descriptor = $this->formatUnmatchedItemDescriptor($sku, $productName, $formStrength);
+
+        throw ValidationException::withMessages([
+            $errorKey => ["Active catalog item not found for {$descriptor}."],
+        ]);
+    }
+
+    private function formatUnmatchedItemDescriptor(string $sku, string $productName, string $formStrength): string
+    {
+        $parts = [];
+        if ($sku !== '') {
+            $parts[] = "SKU '{$sku}'";
+        }
+        if ($productName !== '') {
+            $label = $formStrength !== '' ? "{$productName} ({$formStrength})" : $productName;
+            $parts[] = "'{$label}'";
+        }
+
+        return $parts !== [] ? implode(' / ', $parts) : 'the supplied SKU or item_id';
+    }
+
+    private function normalizeCatalogText(string $value): string
+    {
+        return implode(' ', $this->tokenizeCatalogText($value));
+    }
+
+    /** @return array<int, string> */
+    private function tokenizeCatalogText(string $value): array
+    {
+        $normalized = mb_strtolower(trim($value));
+        if ($normalized === '') {
+            return [];
+        }
+
+        // Collapse whitespace between numeric strength and common dosage units (e.g., "500 mg" -> "500mg").
+        $normalized = (string) preg_replace('/(\d+(?:\.\d+)?)\s+(mg|mcg|ug|g|kg|ml|l|iu|meq|%|cc)\b/i', '$1$2', $normalized);
+
+        $parts = preg_split('/[^a-z0-9%]+/i', $normalized, -1, PREG_SPLIT_NO_EMPTY);
+        if (! is_array($parts)) {
+            return [];
+        }
+
+        $aliases = [
+            'tab' => 'tablet',
+            'tabs' => 'tablet',
+            'tablets' => 'tablet',
+            'cap' => 'capsule',
+            'caps' => 'capsule',
+            'capsules' => 'capsule',
+            'vials' => 'vial',
+            'amp' => 'ampule',
+            'amps' => 'ampule',
+            'ampoule' => 'ampule',
+            'ampoules' => 'ampule',
+            'ampules' => 'ampule',
+            'bot' => 'bottle',
+            'bottles' => 'bottle',
+            'syrups' => 'syrup',
+            'susp' => 'suspension',
+            'suspensions' => 'suspension',
+            'boxes' => 'box',
+            'pcs' => 'piece',
+            'pc' => 'piece',
+            'pieces' => 'piece',
+        ];
+
+        $tokens = array_map(static fn (string $token): string => $aliases[$token] ?? $token, $parts);
+
+        return array_values(array_unique($tokens));
     }
 
     private function normalizePriorityToUrgency(string $priority): string

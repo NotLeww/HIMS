@@ -262,4 +262,75 @@ class PharmacyIntegrationApiTest extends TestCase
         $this->assertStringContainsString('Standard 3-ply surgical mask', (string) $requisition->lines->first()->notes);
         $this->assertStringContainsString('PMS Stock at Request: 15', (string) $requisition->lines->first()->notes);
     }
+
+    public function test_pharmacy_can_match_catalog_items_by_product_name_and_form_strength_without_matching_sku(): void
+    {
+        User::factory()->pharmacyStaff()->create(['status' => UserStatus::Active]);
+        InventoryItem::create([
+            'sku' => 'MED-CEFIX-500',
+            'name' => 'Cefixime 500mg Tablet',
+            'generic_name' => 'Cefixime',
+            'dosage_form_strength' => '500mg Tablet',
+            'unit' => 'tablet',
+            'quantity_on_hand' => 200,
+            'reserved_quantity' => 0,
+            'reorder_level' => 20,
+            'status' => 'active',
+        ]);
+        InventoryItem::create([
+            'sku' => 'MED-CEFIX-200',
+            'name' => 'Cefixime 200mg Capsule',
+            'generic_name' => 'Cefixime',
+            'dosage_form_strength' => '200mg Capsule',
+            'unit' => 'capsule',
+            'quantity_on_hand' => 150,
+            'reserved_quantity' => 0,
+            'reorder_level' => 20,
+            'status' => 'active',
+        ]);
+
+        // 1. Flat single-item payload without SKU (or with non-matching PMS code) matches uniquely via name + form/strength ("Tablet 500 mg" -> "500mg Tablet").
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'product_name' => 'Cefixime',
+                'form_strength' => 'Tablet 500 mg',
+                'quantity_requested' => 50,
+                'unit' => 'Tablet',
+                'specifications' => '500 mg per tablet',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'pending_approval')
+            ->assertJsonPath('data.items.0.sku', 'MED-CEFIX-500')
+            ->assertJsonPath('data.items.0.requested_quantity', 50);
+
+        // 2. Non-matching PMS medicine_code falls back to product_name + form_strength.
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'external_reference' => 'POR-20261204-0005',
+                'items' => [
+                    [
+                        'medicine_code' => 'PMS-INTERNAL-999',
+                        'product_name' => 'Cefixime',
+                        'form_strength' => 'Capsule 200 mg',
+                        'quantity_requested' => 25,
+                    ],
+                ],
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.items.0.sku', 'MED-CEFIX-200')
+            ->assertJsonPath('data.items.0.requested_quantity', 25);
+
+        // 3. Ambiguous product_name without distinguishing form/strength fails closed with 422.
+        $this->withHeader('X-API-Key', self::PHARMACY_KEY)
+            ->postJson('/api/v1/integrations/pharmacy/requisitions', [
+                'items' => [
+                    [
+                        'product_name' => 'Cefixime',
+                        'quantity_requested' => 10,
+                    ],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('items.0.product_name');
+    }
 }
