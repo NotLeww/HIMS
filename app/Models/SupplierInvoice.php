@@ -12,6 +12,7 @@ class SupplierInvoice extends Model
         'supplier_id',
         'purchase_order_id',
         'invoice_number',
+        'hims_invoice_reference',
         'invoice_date',
         'total_amount',
         'status',

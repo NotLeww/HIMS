@@ -109,6 +109,7 @@ class FinanceIntegrationApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.invoice_number', 'INV-FIN-001')
+            ->assertJsonPath('data.0.hims_invoice_reference', 'HIMS-INV-PO-FIN-001-01')
             ->assertJsonPath('data.0.total_amount', 2500)
             ->assertJsonPath('data.0.lines.0.match_status', 'matched')
             ->assertJsonPath('data.0.lines.0.line_total', 2500);
@@ -116,7 +117,8 @@ class FinanceIntegrationApiTest extends TestCase
         $this->withHeader('X-API-Key', self::FINANCE_KEY)
             ->getJson('/api/v1/integrations/finance/invoices/INV-FIN-001')
             ->assertOk()
-            ->assertJsonPath('data.invoice_number', 'INV-FIN-001');
+            ->assertJsonPath('data.invoice_number', 'INV-FIN-001')
+            ->assertJsonPath('data.hims_invoice_reference', 'HIMS-INV-PO-FIN-001-01');
 
         // 4. Cost-Center Budgets: returns allocated/encumbered/spent/available summary.
         $this->withHeader('X-API-Key', self::FINANCE_KEY)
@@ -435,6 +437,7 @@ class FinanceIntegrationApiTest extends TestCase
             'supplier_id' => $supplier->id,
             'purchase_order_id' => $po->id,
             'invoice_number' => 'INV-FIN-001',
+            'hims_invoice_reference' => 'HIMS-INV-PO-FIN-001-01',
             'invoice_date' => today()->toDateString(),
             'total_amount' => 2500.00,
             'status' => 'matched',

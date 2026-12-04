@@ -315,17 +315,96 @@ class SupplierPortalController extends Controller
     public function submitInvoice(Request $request, AuditLogger $audit): RedirectResponse
     {
         abort_unless($request->user()->can(Permission::SupplierManageInvoices->value), 403);
-        $data = $request->validate(['purchase_order_id' => ['required', 'integer'], 'invoice_number' => ['required', 'string', 'max:80'], 'invoice_date' => ['required', 'date', 'before_or_equal:today'], 'lines' => ['required', 'array', 'min:1'], 'lines.*.po_line_id' => ['required', 'integer', 'distinct'], 'lines.*.quantity' => ['required', 'integer', 'min:1'], 'lines.*.unit_price' => ['required', 'numeric', 'min:0']]);
-        $po = PurchaseOrder::where('supplier_id', $request->user()->supplier_id)->with('lines')->findOrFail($data['purchase_order_id']);
-        $invoice = DB::transaction(function () use ($data, $po, $request) {
-            $poLines = $po->lines->keyBy('id'); $total = 0; $matched = true; $rows = [];
-            foreach ($data['lines'] as $line) { $poLine = $poLines->get($line['po_line_id']); if (! $poLine) throw ValidationException::withMessages(['lines' => 'Invoice lines must belong to the selected purchase order.']); $lineTotal = round($line['quantity'] * $line['unit_price'], 2); $lineMatched = $line['quantity'] <= $poLine->accepted_quantity && round((float)$line['unit_price'], 2) === round((float)$poLine->unit_price, 2); $matched = $matched && $lineMatched; $total += $lineTotal; $rows[] = [...$line, 'line_total' => $lineTotal, 'match_status' => $lineMatched ? 'matched' : 'exception']; }
-            $invoice = SupplierInvoice::create(['supplier_id' => $po->supplier_id, 'purchase_order_id' => $po->id, 'invoice_number' => $data['invoice_number'], 'invoice_date' => $data['invoice_date'], 'total_amount' => $total, 'status' => $matched ? 'matched' : 'exception', 'match_notes' => $matched ? 'PO price and accepted receipt quantities match.' : 'Quantity or unit price differs from the PO/accepted receipt.', 'submitted_by' => $request->user()->id, 'submitted_at' => now()]);
-            $invoice->lines()->createMany($rows); return $invoice;
+        $data = $request->validate([
+            'purchase_order_id' => ['required', 'integer'],
+            'invoice_number' => [
+                'required',
+                'string',
+                'max:80',
+                Rule::unique('supplier_invoices', 'invoice_number')
+                    ->where(fn ($query) => $query->where('supplier_id', $request->user()->supplier_id)),
+            ],
+            'invoice_date' => ['required', 'date', 'before_or_equal:today'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.po_line_id' => ['required', 'integer', 'distinct'],
+            'lines.*.quantity' => ['required', 'integer', 'min:1'],
+            'lines.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $invoice = DB::transaction(function () use ($data, $request) {
+            $po = PurchaseOrder::query()
+                ->where('supplier_id', $request->user()->supplier_id)
+                ->with('lines')
+                ->lockForUpdate()
+                ->findOrFail($data['purchase_order_id']);
+            $poLines = $po->lines->keyBy('id');
+            $total = 0;
+            $matched = true;
+            $rows = [];
+
+            foreach ($data['lines'] as $line) {
+                $poLine = $poLines->get($line['po_line_id']);
+                if (! $poLine) {
+                    throw ValidationException::withMessages([
+                        'lines' => 'Invoice lines must belong to the selected purchase order.',
+                    ]);
+                }
+
+                $lineTotal = round($line['quantity'] * $line['unit_price'], 2);
+                $lineMatched = $line['quantity'] <= $poLine->accepted_quantity
+                    && round((float) $line['unit_price'], 2) === round((float) $poLine->unit_price, 2);
+                $matched = $matched && $lineMatched;
+                $total += $lineTotal;
+                $rows[] = [
+                    ...$line,
+                    'line_total' => $lineTotal,
+                    'match_status' => $lineMatched ? 'matched' : 'exception',
+                ];
+            }
+
+            $invoice = SupplierInvoice::create([
+                'supplier_id' => $po->supplier_id,
+                'purchase_order_id' => $po->id,
+                'invoice_number' => $data['invoice_number'],
+                'hims_invoice_reference' => $this->nextHimsInvoiceReference($po),
+                'invoice_date' => $data['invoice_date'],
+                'total_amount' => $total,
+                'status' => $matched ? 'matched' : 'exception',
+                'match_notes' => $matched
+                    ? 'PO price and accepted receipt quantities match.'
+                    : 'Quantity or unit price differs from the PO/accepted receipt.',
+                'submitted_by' => $request->user()->id,
+                'submitted_at' => now(),
+            ]);
+            $invoice->lines()->createMany($rows);
+
+            return $invoice;
         });
-        $audit->log(AuditAction::SubmittedSupplierInvoice, $request->user(), "Submitted invoice {$invoice->invoice_number}.", $invoice, $invoice->invoice_number, newValues: ['status' => $invoice->status]);
-        app(\App\Services\HimsNotificationWorkflowService::class)->invoiceSubmitted($po, $invoice->invoice_number);
+
+        $audit->log(
+            AuditAction::SubmittedSupplierInvoice,
+            $request->user(),
+            "Submitted invoice {$invoice->invoice_number} as {$invoice->hims_invoice_reference}.",
+            $invoice,
+            $invoice->invoice_number,
+            newValues: [
+                'hims_invoice_reference' => $invoice->hims_invoice_reference,
+                'invoice_number' => $invoice->invoice_number,
+                'status' => $invoice->status,
+            ],
+        );
+        app(\App\Services\HimsNotificationWorkflowService::class)->invoiceSubmitted($invoice->purchaseOrder, $invoice->invoice_number);
+
         return back()->with('success', "Invoice submitted with status: {$invoice->status}.");
+    }
+
+    private function nextHimsInvoiceReference(PurchaseOrder $purchaseOrder): string
+    {
+        $sequence = SupplierInvoice::query()
+            ->where('purchase_order_id', $purchaseOrder->id)
+            ->count() + 1;
+
+        return sprintf('HIMS-INV-%s-%02d', $purchaseOrder->po_number, $sequence);
     }
 
     public function catalog(Request $request): View

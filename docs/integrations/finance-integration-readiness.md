@@ -10,7 +10,7 @@
 - Cost centers have unique codes. Budgets are stored by cost center and fiscal year, with allocated, soft-encumbered, hard-encumbered, and spent amounts and a currency (default PHP).
 - Purchase request lines can carry a GL account code. Purchase orders carry supplier, cost center, status, amount, currency, and encumbrance information where present.
 - Goods receipt workflows record purchase-order receipt lines, quantities, and inspection/acceptance outcomes. Existing inventory receiving workflows update the inventory ledger; an integration must not write stock balances directly.
-- Supplier invoices and invoice lines are recorded in HIMS against a supplier and purchase order, with invoice number/date/amount and line match status.
+- Supplier invoices and invoice lines are recorded in HIMS against a supplier and purchase order, with an auto-generated `hims_invoice_reference`, the supplier's official invoice number/date/amount, and line match status.
 - HIMS APIs exist for some procurement and inventory workflows, but the API routes inspected are generally protected by HIMS Sanctum authentication, permissions, device-security middleware, and idempotency middleware. These routes are not automatically suitable for a Finance system-to-system connection.
 - No dedicated external General Ledger, Accounts Payable, disbursement, or payment-status connector was found in the inspected API routes.
 
@@ -28,7 +28,7 @@ Start with a narrow, read-only outbound feed from LOG 1 to Finance. The feed cou
 | --- | --- | --- | --- |
 | Purchase commitment | Approved purchase request / purchase order | PR and PO references, supplier ID, cost-center code, fiscal year, currency, approved amount, line items, approval/status timestamps | HIMS owns procurement approval and PO history; Finance decides whether and how to record the commitment in its books. |
 | Receipt evidence | Goods receipt and inspection/acceptance records | GRN reference, PO reference, accepted/rejected quantities by line, acceptance date/status, discrepancy reference | HIMS owns physical receiving, inspection outcome, and inventory posting. Finance consumes accepted evidence under its matching policy. |
-| Supplier invoice | Supplier invoice and invoice lines | Supplier ID, invoice number/date, PO reference, amount/currency, line quantities/prices, match status | HIMS records supplier-submitted invoice and match evidence. Finance owns AP validation, accounting, and payment. |
+| Supplier invoice | Supplier invoice and invoice lines | HIMS invoice reference, supplier ID, official invoice number/date, PO reference, amount/currency, line quantities/prices, match status | HIMS generates the internal invoice reference and records supplier-submitted invoice and match evidence. Finance owns AP validation, accounting, and payment. |
 | Finance result (if agreed) | Finance system | Finance document/voucher reference, GL/fund/accounting codes, AP/payment status, paid date/reference, rejection/hold reason code | Finance owns these values. HIMS should store only agreed references/statuses and must not infer payment from a PO or receipt state. |
 
 ## Contract decisions needed before implementation
@@ -52,7 +52,7 @@ All routes require `X-API-Key: <finance-shared-secret>` (SHA-256 hex digest stor
 - `GET /api/v1/integrations/finance/commitments/{poNumber}` — Single PO commitment lookup by `po_number` (includes PR reference, cost center, ORS/BURS, fund cluster, line-level `gl_account_code`, and quantities).
 - `GET /api/v1/integrations/finance/receipts` — Non-draft Goods Receipt Notes (`GRN`) with linked `IAR` inspection/acceptance outcomes and liquidated damages. Supports `per_page`, `updated_since`, and `po_number`.
 - `GET /api/v1/integrations/finance/receipts/{grnNumber}` — Single GRN + IAR lookup by `grn_number`.
-- `GET /api/v1/integrations/finance/invoices` — Supplier invoices and line-level 3-way match status. Supports `per_page`, `updated_since`, `po_number`, and `status`.
+- `GET /api/v1/integrations/finance/invoices` — Supplier invoices with `hims_invoice_reference`, the supplier's official `invoice_number`, and line-level 3-way match status. Supports `per_page`, `updated_since`, `po_number`, and `status`.
 - `GET /api/v1/integrations/finance/invoices/{invoiceNumber}` — Single supplier invoice lookup by `invoice_number`.
 - `GET /api/v1/integrations/finance/budgets` — Cost-center budget allocations, soft/hard encumbrances, spent amounts, and available balances. Supports `per_page`, `fiscal_year`, and `cost_center_code`.
 

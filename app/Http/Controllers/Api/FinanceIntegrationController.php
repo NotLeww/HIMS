@@ -456,6 +456,7 @@ class FinanceIntegrationController extends Controller
         return [
             'invoice_id' => $invoice->id,
             'invoice_number' => $invoice->invoice_number,
+            'hims_invoice_reference' => $invoice->hims_invoice_reference,
             'invoice_date' => $invoice->invoice_date?->toDateString(),
             'total_amount' => round((float) $invoice->total_amount, 2),
             'currency' => $invoice->purchaseOrder?->currency ?: 'PHP',

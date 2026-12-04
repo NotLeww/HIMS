@@ -22,6 +22,7 @@ use App\Models\RfqSupplierInvitation;
 use App\Models\SourcingRfq;
 use App\Models\Supplier;
 use App\Models\SupplierDiscrepancy;
+use App\Models\SupplierInvoice;
 use App\Models\SupplierQuote;
 use App\Models\User;
 use App\Notifications\SupplierInvitationNotification;
@@ -369,7 +370,11 @@ class SupplierPortalWorkflowTest extends TestCase
         $po = PurchaseOrder::create(['po_number' => 'PO-FIN-001', 'supplier_id' => $supplier->id, 'quantity' => 5, 'unit_cost' => 20, 'total_amount' => 100, 'status' => PurchaseOrderStatus::Fulfilled, 'requested_at' => now()]);
         $line = PurchaseOrderLine::create(['purchase_order_id' => $po->id, 'item_id' => $item->id, 'line_number' => 1, 'ordered_quantity' => 5, 'received_quantity' => 5, 'accepted_quantity' => 5, 'unit_price' => 20, 'total_line_amount' => 100]);
 
-        $this->actingAs($finance)->get(route('supplier.invoices.index'))->assertOk();
+        $this->actingAs($finance)->get(route('supplier.invoices.index'))
+            ->assertOk()
+            ->assertSee('Supplier invoice number')
+            ->assertSee('A unique HIMS invoice reference is generated automatically after submission.')
+            ->assertSee('x-bind:disabled="!canSubmit"', false);
         $this->actingAs($finance)->post(route('supplier.orders.acknowledge', $po), ['response' => 'accepted'])->assertForbidden();
         $this->actingAs($finance)->post(route('supplier.invoices.store'), [
             'purchase_order_id' => $po->id,
@@ -382,7 +387,45 @@ class SupplierPortalWorkflowTest extends TestCase
         ])->assertSessionHasErrors('lines.0.po_line_id');
         $this->assertDatabaseMissing('supplier_invoices', ['invoice_number' => 'INV-DUPLICATE-LINE']);
         $this->actingAs($finance)->post(route('supplier.invoices.store'), ['purchase_order_id' => $po->id, 'invoice_number' => 'INV-001', 'invoice_date' => today()->toDateString(), 'lines' => [['po_line_id' => $line->id, 'quantity' => 5, 'unit_price' => 20]]])->assertRedirect();
-        $this->assertDatabaseHas('supplier_invoices', ['supplier_id' => $supplier->id, 'invoice_number' => 'INV-001', 'status' => 'matched', 'total_amount' => 100]);
+        $this->assertDatabaseHas('supplier_invoices', ['supplier_id' => $supplier->id, 'invoice_number' => 'INV-001', 'hims_invoice_reference' => 'HIMS-INV-PO-FIN-001-01', 'status' => 'matched', 'total_amount' => 100]);
+
+        $firstInvoice = SupplierInvoice::query()->where('invoice_number', 'INV-001')->firstOrFail();
+        $firstAudit = AuditLog::query()
+            ->where('action', AuditAction::SubmittedSupplierInvoice->value)
+            ->where('target_id', $firstInvoice->id)
+            ->sole();
+        $this->assertSame('HIMS-INV-PO-FIN-001-01', $firstAudit->new_values['hims_invoice_reference']);
+
+        $this->actingAs($finance)->post(route('supplier.invoices.store'), ['purchase_order_id' => $po->id, 'invoice_number' => 'INV-001', 'invoice_date' => today()->toDateString(), 'lines' => [['po_line_id' => $line->id, 'quantity' => 1, 'unit_price' => 20]]])->assertSessionHasErrors('invoice_number');
+        $this->assertSame(1, SupplierInvoice::query()->where('supplier_id', $supplier->id)->where('invoice_number', 'INV-001')->count());
+
+        $this->actingAs($finance)->post(route('supplier.invoices.store'), ['purchase_order_id' => $po->id, 'invoice_number' => 'INV-002', 'invoice_date' => today()->toDateString(), 'lines' => [['po_line_id' => $line->id, 'quantity' => 1, 'unit_price' => 20]]])->assertRedirect();
+        $this->assertDatabaseHas('supplier_invoices', ['supplier_id' => $supplier->id, 'invoice_number' => 'INV-002', 'hims_invoice_reference' => 'HIMS-INV-PO-FIN-001-02']);
+
+        $this->actingAs($finance)->get(route('supplier.invoices.index'))
+            ->assertOk()
+            ->assertSee('HIMS-INV-PO-FIN-001-01')
+            ->assertSee('HIMS-INV-PO-FIN-001-02');
+    }
+
+    public function test_hims_invoice_reference_migration_backfills_existing_invoice_sequences(): void
+    {
+        $migration = require database_path('migrations/2026_12_05_000001_add_hims_reference_to_supplier_invoices.php');
+        $migration->down();
+
+        [$supplier, $finance] = $this->supplierWithUser('Legacy Invoice Supplier', UserRole::VendorFinance);
+        $firstPo = PurchaseOrder::create(['po_number' => 'PO-LEGACY-001', 'supplier_id' => $supplier->id, 'quantity' => 2, 'unit_cost' => 50, 'total_amount' => 100, 'status' => PurchaseOrderStatus::Fulfilled, 'requested_at' => now()]);
+        $secondPo = PurchaseOrder::create(['po_number' => 'PO-LEGACY-002', 'supplier_id' => $supplier->id, 'quantity' => 1, 'unit_cost' => 75, 'total_amount' => 75, 'status' => PurchaseOrderStatus::Fulfilled, 'requested_at' => now()]);
+
+        SupplierInvoice::create(['supplier_id' => $supplier->id, 'purchase_order_id' => $firstPo->id, 'invoice_number' => 'LEGACY-001', 'invoice_date' => today(), 'total_amount' => 50, 'status' => 'matched', 'submitted_by' => $finance->id, 'submitted_at' => now()]);
+        SupplierInvoice::create(['supplier_id' => $supplier->id, 'purchase_order_id' => $secondPo->id, 'invoice_number' => 'LEGACY-002', 'invoice_date' => today(), 'total_amount' => 75, 'status' => 'matched', 'submitted_by' => $finance->id, 'submitted_at' => now()]);
+        SupplierInvoice::create(['supplier_id' => $supplier->id, 'purchase_order_id' => $firstPo->id, 'invoice_number' => 'LEGACY-003', 'invoice_date' => today(), 'total_amount' => 50, 'status' => 'matched', 'submitted_by' => $finance->id, 'submitted_at' => now()]);
+
+        $migration->up();
+
+        $this->assertDatabaseHas('supplier_invoices', ['invoice_number' => 'LEGACY-001', 'hims_invoice_reference' => 'HIMS-INV-PO-LEGACY-001-01']);
+        $this->assertDatabaseHas('supplier_invoices', ['invoice_number' => 'LEGACY-002', 'hims_invoice_reference' => 'HIMS-INV-PO-LEGACY-002-01']);
+        $this->assertDatabaseHas('supplier_invoices', ['invoice_number' => 'LEGACY-003', 'hims_invoice_reference' => 'HIMS-INV-PO-LEGACY-001-02']);
     }
 
     public function test_supplier_compliance_documents_are_private_and_await_hospital_review(): void
