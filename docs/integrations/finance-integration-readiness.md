@@ -66,6 +66,7 @@ Allowed `finance_status` values: `pending_ap`, `voucher_created`, `approved_for_
 - `paid_amount` (`>= 0.01`) and `paid_at` (`<= now`) are required when `finance_status` is `paid`.
 - Optional fields: `gl_reference`, `ors_burs_number`, `currency` (e.g. `PHP`), `payment_method` (e.g. `CHECK`, `EFT`), `payment_reference`, `notes`.
 - `paid_amount` accepts numeric values or decimal strings (e.g. `"150000.0000"`).
+- Finance timestamps may use any explicit ISO-8601 offset. HIMS compares them as absolute instants at database second precision and emits `paid_at`, `last_synced_at`, and resource timestamps in UTC with a `Z` suffix. Payment methods and currencies are normalized to uppercase, and paid amounts to two-decimal precision before duplicate comparison.
 - **Idempotent:** Re-sending the exact current Finance state returns `200 OK` with `"unchanged": true` without writing duplicate `audit_logs`.
 
 ## Readiness checklist

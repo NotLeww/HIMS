@@ -543,8 +543,8 @@ class FinanceIntegrationController extends Controller
             ? round((float) $validated['paid_amount'], 2)
             : ($model->finance_paid_amount !== null ? round((float) $model->finance_paid_amount, 2) : null);
         $paidAt = array_key_exists('paid_at', $validated) && filled($validated['paid_at'])
-            ? Carbon::parse($validated['paid_at'])
-            : $model->finance_paid_at;
+            ? $this->normalizeFinanceTimestamp($validated['paid_at'])
+            : $this->normalizeFinanceTimestamp($model->finance_paid_at);
         $notes = array_key_exists('notes', $validated) && filled($validated['notes'])
             ? trim((string) $validated['notes'])
             : $model->finance_notes;
@@ -569,7 +569,10 @@ class FinanceIntegrationController extends Controller
         }
 
         $existingPaidAmount = $model->finance_paid_amount !== null ? round((float) $model->finance_paid_amount, 2) : null;
-        $samePaidAt = ($model->finance_paid_at?->toIso8601String() === $paidAt?->toIso8601String());
+        $existingPaidAt = $this->normalizeFinanceTimestamp($model->finance_paid_at);
+        $samePaidAt = $existingPaidAt === null
+            ? $paidAt === null
+            : $paidAt !== null && $existingPaidAt->equalTo($paidAt);
 
         $isUnchanged = $orsUnchanged
             && $model->finance_status === $candidate['finance_status']
@@ -586,9 +589,20 @@ class FinanceIntegrationController extends Controller
             return null;
         }
 
-        $candidate['finance_last_synced_at'] = now();
+        $candidate['finance_last_synced_at'] = now()->startOfSecond();
 
         return $candidate;
+    }
+
+    private function normalizeFinanceTimestamp(mixed $value): ?Carbon
+    {
+        if ($value === null || blank($value)) {
+            return null;
+        }
+
+        return Carbon::parse($value)
+            ->timezone(config('app.timezone'))
+            ->startOfSecond();
     }
 
     /** @return array<string, mixed> */

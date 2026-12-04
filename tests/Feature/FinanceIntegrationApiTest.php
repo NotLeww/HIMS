@@ -209,12 +209,14 @@ class FinanceIntegrationApiTest extends TestCase
         );
 
         // 4. Report paid via invoice endpoint using string 4-decimal paid_amount, currency, and payment_method.
-        $paidAt = now()->subMinutes(5)->toIso8601String();
-        $this->withHeader('X-API-Key', self::FINANCE_KEY)
+        $this->travelTo(now()->startOfSecond());
+        $paidAt = now('UTC')->subMinutes(5)->startOfSecond()->toISOString();
+        $expectedSyncedAt = now('UTC')->toISOString();
+        $paidResponse = $this->withHeader('X-API-Key', self::FINANCE_KEY)
             ->patchJson('/api/v1/integrations/finance/invoices/INV-FIN-001/payment-status', [
                 'finance_status' => 'paid',
                 'dv_number' => 'DV-2026-0001',
-                'payment_method' => 'EFT',
+                'payment_method' => 'eft',
                 'payment_reference' => 'LDDAP-ADA-2026-042',
                 'currency' => 'PHP',
                 'paid_amount' => '2500.0000',
@@ -229,7 +231,13 @@ class FinanceIntegrationApiTest extends TestCase
             ->assertJsonPath('data.finance.payment_method', 'EFT')
             ->assertJsonPath('data.finance.payment_reference', 'LDDAP-ADA-2026-042')
             ->assertJsonPath('data.finance.currency', 'PHP')
-            ->assertJsonPath('data.finance.paid_amount', 2500);
+            ->assertJsonPath('data.finance.paid_amount', 2500)
+            ->assertJsonPath('data.finance.paid_at', $paidAt)
+            ->assertJsonPath('data.finance.last_synced_at', $expectedSyncedAt)
+            ->assertJsonPath('data.updated_at', $expectedSyncedAt);
+
+        $paidUpdatedAt = $paidResponse->json('data.updated_at');
+        $paidLastSyncedAt = $paidResponse->json('data.finance.last_synced_at');
 
         $this->assertSame('paid', $invoice->fresh()->finance_status);
         $this->assertSame('EFT', $invoice->fresh()->finance_payment_method);
@@ -240,11 +248,13 @@ class FinanceIntegrationApiTest extends TestCase
         $this->assertSame(PurchaseOrderStatus::Approved->value, $po->fresh()->status);
 
         // Idempotent retry on invoice endpoint.
+        $this->travel(2)->seconds();
+
         $this->withHeader('X-API-Key', self::FINANCE_KEY)
             ->patchJson('/api/v1/integrations/finance/invoices/INV-FIN-001/payment-status', [
                 'finance_status' => 'paid',
                 'dv_number' => 'DV-2026-0001',
-                'payment_method' => 'EFT',
+                'payment_method' => 'eft',
                 'payment_reference' => 'LDDAP-ADA-2026-042',
                 'currency' => 'PHP',
                 'paid_amount' => '2500.0000',
@@ -252,7 +262,18 @@ class FinanceIntegrationApiTest extends TestCase
                 'notes' => 'Settled via LDDAP-ADA.',
             ])
             ->assertOk()
-            ->assertJsonPath('unchanged', true);
+            ->assertJsonPath('unchanged', true)
+            ->assertJsonPath('data.updated_at', $paidUpdatedAt)
+            ->assertJsonPath('data.finance.last_synced_at', $paidLastSyncedAt)
+            ->assertJsonPath('data.finance.paid_at', $paidAt);
+
+        $this->assertSame(
+            1,
+            AuditLog::where('action', AuditAction::UpdatedFinancePaymentStatus->value)
+                ->where('target_type', $invoice->getMorphClass())
+                ->where('target_id', $invoice->id)
+                ->count()
+        );
 
         // Verify Purchases UI displays Finance payment badge and DV/payment reference.
         $this->withoutVite();
