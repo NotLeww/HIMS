@@ -374,6 +374,11 @@ class SupplierPortalWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Supplier invoice number')
             ->assertSee('A unique HIMS invoice reference is generated automatically after submission.')
+            ->assertSee('PO item')
+            ->assertSee('Syringe')
+            ->assertSee('x-model="selectedLineId"', false)
+            ->assertSee('x-model="quantity"', false)
+            ->assertSee('x-model="unitPrice"', false)
             ->assertSee('x-bind:disabled="!canSubmit"', false);
         $this->actingAs($finance)->post(route('supplier.orders.acknowledge', $po), ['response' => 'accepted'])->assertForbidden();
         $this->actingAs($finance)->post(route('supplier.invoices.store'), [
@@ -401,8 +406,7 @@ class SupplierPortalWorkflowTest extends TestCase
         $this->get(route('supplier.invoices.index'))
             ->assertOk()
             ->assertSee('Invoice lines must belong to the selected purchase order.')
-            ->assertSee('value="INV-WRONG-LINE"', false)
-            ->assertSee('value="999999"', false);
+            ->assertSee('value="INV-WRONG-LINE"', false);
 
         $this->actingAs($finance)->post(route('supplier.invoices.store'), ['purchase_order_id' => $po->id, 'invoice_number' => 'INV-001', 'invoice_date' => today()->toDateString(), 'lines' => [['po_line_id' => $line->id, 'quantity' => 5, 'unit_price' => 20]]])->assertRedirect();
         $this->assertDatabaseHas('supplier_invoices', ['supplier_id' => $supplier->id, 'invoice_number' => 'INV-001', 'hims_invoice_reference' => 'HIMS-INV-PO-FIN-001-01', 'status' => 'matched', 'total_amount' => 100]);

@@ -17,13 +17,70 @@
     </div>
 
     @can('supplier_manage_invoices')
+        @php
+            $invoiceOrderLines = $orders->mapWithKeys(fn ($order) => [
+                (string) $order->id => $order->lines->map(fn ($line) => [
+                    'id' => (string) $line->id,
+                    'item_name' => $line->item?->name ?? 'PO item',
+                    'accepted_quantity' => (int) $line->accepted_quantity,
+                    'unit_price' => number_format((float) $line->unit_price, 2, '.', ''),
+                    'unit' => $line->purchase_unit ?: ($line->item?->unit ?: 'units'),
+                ])->values()->all(),
+            ])->all();
+        @endphp
+
         <x-ui.card title="Submit invoice" class="mt-6">
             <form
                 method="POST"
                 action="{{ route('supplier.invoices.store') }}"
                 class="grid gap-4 md:grid-cols-3"
-                x-data="{ canSubmit: false, refreshValidity() { this.$nextTick(() => this.canSubmit = this.$el.checkValidity()); } }"
-                x-init="refreshValidity()"
+                x-data="{
+                    canSubmit: false,
+                    orderLines: @js($invoiceOrderLines),
+                    selectedPoId: @js((string) old('purchase_order_id', $orders->first()?->id ?? '')),
+                    selectedLineId: @js((string) old('lines.0.po_line_id', '')),
+                    quantity: @js((string) old('lines.0.quantity', '')),
+                    unitPrice: @js((string) old('lines.0.unit_price', '')),
+                    get availableLines() {
+                        return this.orderLines[this.selectedPoId] ?? [];
+                    },
+                    get selectedLine() {
+                        return this.availableLines.find((line) => line.id === String(this.selectedLineId)) ?? null;
+                    },
+                    initializeLine() {
+                        const lineIsAvailable = this.availableLines.some((line) => line.id === String(this.selectedLineId));
+
+                        if (!lineIsAvailable) {
+                            this.selectedLineId = this.availableLines.length === 1 ? this.availableLines[0].id : '';
+                        }
+
+                        this.applyLineDefaults(false);
+                    },
+                    applyLineDefaults(force = true) {
+                        if (!this.selectedLine) {
+                            return;
+                        }
+
+                        if (force || this.quantity === '') {
+                            this.quantity = String(this.selectedLine.accepted_quantity);
+                        }
+
+                        if (force || this.unitPrice === '') {
+                            this.unitPrice = this.selectedLine.unit_price;
+                        }
+                    },
+                    changeOrder() {
+                        this.selectedLineId = '';
+                        this.quantity = '';
+                        this.unitPrice = '';
+                        this.initializeLine();
+                        this.refreshValidity();
+                    },
+                    refreshValidity() {
+                        this.$nextTick(() => this.canSubmit = this.$el.checkValidity());
+                    },
+                }"
+                x-init="initializeLine(); refreshValidity()"
                 x-on:input="refreshValidity()"
                 x-on:change="refreshValidity()"
             >
@@ -33,6 +90,8 @@
                     label="Purchase order"
                     type="select"
                     :options="$orders->pluck('po_number', 'id')->all()"
+                    x-model="selectedPoId"
+                    x-on:change="changeOrder()"
                     required
                 />
                 <x-ui.field
@@ -44,12 +103,44 @@
                 <x-ui.field name="invoice_date" label="Invoice date" type="date" :max="today()->toDateString()" required />
 
                 <div class="md:col-span-3">
-                    <p class="text-sm text-neutral-600 dark:text-neutral-300">A unique HIMS invoice reference is generated automatically after submission. Enter invoice lines for the selected PO; line IDs are shown on the PO page.</p>
+                    <p class="text-sm text-neutral-600 dark:text-neutral-300">A unique HIMS invoice reference is generated automatically after submission. Select a PO item; its accepted quantity and PO unit price will be filled in automatically.</p>
                 </div>
 
-                <x-ui.field name="lines[0][po_line_id]" label="PO line ID" type="number" required />
-                <x-ui.field name="lines[0][quantity]" label="Quantity" type="number" min="1" required />
-                <x-ui.field name="lines[0][unit_price]" label="Unit price" type="number" min="0" step="0.01" required />
+                <x-ui.field
+                    name="lines[0][po_line_id]"
+                    label="PO item"
+                    type="select"
+                    x-model="selectedLineId"
+                    x-on:change="applyLineDefaults(); refreshValidity()"
+                    required
+                >
+                    <option value="">Select a PO item</option>
+                    <template x-for="line in availableLines" x-bind:key="line.id">
+                        <option
+                            x-bind:value="line.id"
+                            x-text="`${line.item_name} — accepted ${line.accepted_quantity} ${line.unit} @ PHP ${line.unit_price}`"
+                        ></option>
+                    </template>
+                </x-ui.field>
+                <x-ui.field
+                    name="lines[0][quantity]"
+                    label="Quantity"
+                    type="number"
+                    min="1"
+                    hint="Defaults to the accepted quantity; edit only if the supplier invoice differs."
+                    x-model="quantity"
+                    required
+                />
+                <x-ui.field
+                    name="lines[0][unit_price]"
+                    label="Unit price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    hint="Defaults to the PO unit price; edit only if the supplier invoice differs."
+                    x-model="unitPrice"
+                    required
+                />
 
                 <div>
                     <x-ui.button type="submit" disabled x-bind:disabled="!canSubmit" data-loading-text="Submitting invoice...">Submit invoice</x-ui.button>
