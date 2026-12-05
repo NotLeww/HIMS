@@ -14,8 +14,9 @@
 ])
 
 @php
-    $id = $attributes->get('id') ?? $name;
-    $hasError = $name && $errors->has($name);
+    $fieldKey = $name ? preg_replace('/\[([^\]]+)\]/', '.$1', $name) : null;
+    $id = $attributes->get('id') ?? ($fieldKey ? str_replace('.', '-', $fieldKey) : $name);
+    $hasError = $fieldKey && $errors->has($fieldKey);
     $describedBy = collect([
         $hint ? $id.'-hint' : null,
         $hasError ? $id.'-error' : null,
@@ -68,7 +69,7 @@
                 @endif
                 @if ($options)
                     @foreach ($options as $optValue => $optLabel)
-                        <option value="{{ $optValue }}" @selected((string) old($name, $value) === (string) $optValue)>
+                        <option value="{{ $optValue }}" @selected((string) old($fieldKey, $value) === (string) $optValue)>
                             {{ $optLabel }}
                         </option>
                     @endforeach
@@ -85,11 +86,11 @@
                 </span>
             @endif
             <textarea {{ $shared }} rows="{{ $rows }}" placeholder="{{ $placeholder }}"
-                      @required($required) @disabled($disabled)>{{ old($name, $value) }}</textarea>
+                      @required($required) @disabled($disabled)>{{ old($fieldKey, $value) }}</textarea>
         </div>
     @elseif ($type === 'password' && $toggleable)
         <div class="relative min-w-0 max-w-full w-full" x-data="{ showPassword: false }">
-            <input type="password" :type="showPassword ? 'text' : 'password'" value="{{ old($name, $value) }}" placeholder="{{ $placeholder }}"
+            <input type="password" :type="showPassword ? 'text' : 'password'" value="{{ old($fieldKey, $value) }}" placeholder="{{ $placeholder }}"
                    {{ $shared->merge(['class' => 'pr-10']) }} @required($required) @disabled($disabled) />
             <button
                 type="button"
@@ -111,7 +112,7 @@
                     <x-ui.icon :name="$icon" class="h-5 w-5" />
                 </span>
             @endif
-            <input type="{{ $type }}" value="{{ old($name, $value) }}" placeholder="{{ $placeholder }}"
+            <input type="{{ $type }}" value="{{ old($fieldKey, $value) }}" placeholder="{{ $placeholder }}"
                    {{ $shared }} @required($required) @disabled($disabled) />
         </div>
     @endif
@@ -123,7 +124,7 @@
     @if ($hasError)
         <p id="{{ $id }}-error" class="flex items-start gap-1 text-xs font-medium text-danger-600 dark:text-danger-400">
             <x-ui.icon name="exclamation-triangle" class="w-3.5 h-3.5 mt-px shrink-0" />
-            {{ $errors->first($name) }}
+            {{ $errors->first($fieldKey) }}
         </p>
     @endif
 </div>

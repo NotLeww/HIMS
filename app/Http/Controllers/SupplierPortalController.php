@@ -342,11 +342,11 @@ class SupplierPortalController extends Controller
             $matched = true;
             $rows = [];
 
-            foreach ($data['lines'] as $line) {
+            foreach ($data['lines'] as $index => $line) {
                 $poLine = $poLines->get($line['po_line_id']);
                 if (! $poLine) {
                     throw ValidationException::withMessages([
-                        'lines' => 'Invoice lines must belong to the selected purchase order.',
+                        "lines.{$index}.po_line_id" => 'Invoice lines must belong to the selected purchase order.',
                     ]);
                 }
 

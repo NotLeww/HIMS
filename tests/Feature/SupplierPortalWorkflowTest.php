@@ -386,6 +386,24 @@ class SupplierPortalWorkflowTest extends TestCase
             ],
         ])->assertSessionHasErrors('lines.0.po_line_id');
         $this->assertDatabaseMissing('supplier_invoices', ['invoice_number' => 'INV-DUPLICATE-LINE']);
+
+        $this->actingAs($finance)
+            ->from(route('supplier.invoices.index'))
+            ->post(route('supplier.invoices.store'), [
+                'purchase_order_id' => $po->id,
+                'invoice_number' => 'INV-WRONG-LINE',
+                'invoice_date' => today()->toDateString(),
+                'lines' => [['po_line_id' => 999999, 'quantity' => 5, 'unit_price' => 20]],
+            ])
+            ->assertRedirect(route('supplier.invoices.index'))
+            ->assertSessionHasErrors('lines.0.po_line_id');
+
+        $this->get(route('supplier.invoices.index'))
+            ->assertOk()
+            ->assertSee('Invoice lines must belong to the selected purchase order.')
+            ->assertSee('value="INV-WRONG-LINE"', false)
+            ->assertSee('value="999999"', false);
+
         $this->actingAs($finance)->post(route('supplier.invoices.store'), ['purchase_order_id' => $po->id, 'invoice_number' => 'INV-001', 'invoice_date' => today()->toDateString(), 'lines' => [['po_line_id' => $line->id, 'quantity' => 5, 'unit_price' => 20]]])->assertRedirect();
         $this->assertDatabaseHas('supplier_invoices', ['supplier_id' => $supplier->id, 'invoice_number' => 'INV-001', 'hims_invoice_reference' => 'HIMS-INV-PO-FIN-001-01', 'status' => 'matched', 'total_amount' => 100]);
 
