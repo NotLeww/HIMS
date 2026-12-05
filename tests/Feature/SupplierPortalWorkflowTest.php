@@ -377,6 +377,7 @@ class SupplierPortalWorkflowTest extends TestCase
             ->assertSee('PO item')
             ->assertSee('Syringe')
             ->assertSee('x-model="selectedLineId"', false)
+            ->assertSee('x-bind:selected="line.id === String(selectedLineId)"', false)
             ->assertSee('x-model="quantity"', false)
             ->assertSee('x-model="unitPrice"', false)
             ->assertSee('x-bind:disabled="!canSubmit"', false);

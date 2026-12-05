@@ -118,6 +118,7 @@
                     <template x-for="line in availableLines" x-bind:key="line.id">
                         <option
                             x-bind:value="line.id"
+                            x-bind:selected="line.id === String(selectedLineId)"
                             x-text="`${line.item_name} — accepted ${line.accepted_quantity} ${line.unit} @ PHP ${line.unit_price}`"
                         ></option>
                     </template>
