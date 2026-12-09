@@ -93,7 +93,7 @@ class PurchaseOrderWorkspaceTest extends TestCase
         $this->assertStringNotContainsString('procurement_audit_logs', implode("\n", $queries));
     }
 
-    public function test_orders_tab_defers_item_forecast_and_supplier_catalog_until_item_selection(): void
+    public function test_orders_tab_shows_consumption_guidance_but_defers_supplier_catalog_until_item_selection(): void
     {
         $manager = User::factory()->inventoryManager()->create();
         $this->item();
@@ -109,8 +109,40 @@ class PurchaseOrderWorkspaceTest extends TestCase
             ->assertSee('Prepare Purchase Order');
 
         $sql = implode("\n", $queries);
-        $this->assertStringNotContainsString('stock_movements', $sql);
+        $this->assertStringContainsString('stock_movements', $sql);
         $this->assertStringNotContainsString('supplier_products', $sql);
+    }
+
+    public function test_order_creation_shows_priority_stock_reorder_level_and_zero_history_average(): void
+    {
+        $manager = User::factory()->inventoryManager()->create();
+        $item = $this->item();
+        $this->supplier();
+        $this->costCenter();
+
+        $this->actingAs($manager)->get(route('inventory.purchases'))
+            ->assertOk()
+            ->assertSee('Average consumption (units/day, last 90 days)')
+            ->assertSee('Medium priority; stock 12; reorder 20; No recorded consumption');
+
+        $this->actingAs($manager)->get(route('inventory.purchases.item-context', $item))
+            ->assertOk()
+            ->assertJsonPath('item.average_consumption_units_per_day_90d', 0)
+            ->assertJsonPath('item.average_consumption_label', 'No recorded consumption')
+            ->assertJsonPath('item.reorder_level', 20);
+    }
+
+    public function test_request_and_sourcing_item_choices_show_consumption_before_submission(): void
+    {
+        $manager = User::factory()->superAdministrator()->create();
+        $this->item();
+
+        foreach (['enterprise_s2p', 'legacy_canvass', 'sourcing_rfqs'] as $tab) {
+            $this->actingAs($manager)->get(route('inventory.purchases', ['tab' => $tab]))
+                ->assertOk()
+                ->assertSee('average consumption (units/day, last 90 days): No recorded consumption')
+                ->assertSee('current stock 12; reorder level 20');
+        }
     }
 
     public function test_item_context_loads_only_selected_item_and_authorized_supplier_terms(): void

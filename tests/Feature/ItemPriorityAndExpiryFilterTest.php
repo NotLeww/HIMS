@@ -72,7 +72,7 @@ class ItemPriorityAndExpiryFilterTest extends TestCase
         $this->assertSame(['priority_level' => 'medium'], $updatedAudit->new_values);
     }
 
-    public function test_same_high_priority_items_break_ties_using_historical_stockout_records_and_consumption_velocity(): void
+    public function test_same_high_priority_items_rank_by_average_before_stock_severity_and_history(): void
     {
         $manager = User::factory()->inventoryManager()->create();
         $location = StorageLocation::create([
@@ -81,13 +81,14 @@ class ItemPriorityAndExpiryFilterTest extends TestCase
             'status' => 'active',
         ]);
 
-        // Three items all marked HIGH priority and all currently at identical low stock (10 / 40)
+        // All three items are High priority. Historical alerts and current stock
+        // must not override a higher average within that priority.
         $frequentStockoutMed = InventoryItem::create([
             'name' => 'Zeolite Emergency Vial',
             'sku' => 'HIGH-FREQ-OUT',
             'unit' => 'vial',
             'priority_level' => ItemPriority::High->value,
-            'quantity_on_hand' => 10,
+            'quantity_on_hand' => 0,
             'reorder_level' => 40,
             'status' => 'active',
         ]);
@@ -146,14 +147,15 @@ class ItemPriorityAndExpiryFilterTest extends TestCase
 
         $response = $this->actingAs($manager)
             ->get(route('inventory.items', ['rotation' => 'restock_priority']))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('No recorded consumption');
 
         $orderedSkus = collect($response->viewData('items')->items())->pluck('sku')->all();
 
         $this->assertSame([
-            'HIGH-FREQ-OUT',
             'HIGH-FAST-MOVE',
             'HIGH-SLOW-MOVE',
+            'HIGH-FREQ-OUT',
             'MED-COTTON',
         ], $orderedSkus);
 
@@ -166,7 +168,53 @@ class ItemPriorityAndExpiryFilterTest extends TestCase
         $this->assertSame('high', $apiItems['HIGH-FREQ-OUT']['priority_level']);
         $this->assertSame(3, $apiItems['HIGH-FREQ-OUT']['stockout_history_count']);
         $this->assertSame(180, $apiItems['HIGH-FAST-MOVE']['consumed_units_90d']);
+        $this->assertSame(2, $apiItems['HIGH-FAST-MOVE']['average_consumption_units_per_day_90d']);
+        $this->assertSame('No recorded consumption', $apiItems['HIGH-FREQ-OUT']['average_consumption_label']);
         $this->assertStringContainsString('1x stockout record', (string) $apiItems['HIGH-FAST-MOVE']['depletion_summary']);
+    }
+
+    public function test_average_uses_last_90_calendar_days_only_and_excludes_non_consumption_movements(): void
+    {
+        Carbon::setTestNow('2026-12-09 09:00:00');
+        $manager = User::factory()->inventoryManager()->create();
+        $item = InventoryItem::create([
+            'name' => 'Daily Ward Supply', 'sku' => 'AVG-WARD', 'unit' => 'unit',
+            'priority_level' => ItemPriority::High->value, 'status' => 'active',
+        ]);
+        $location = StorageLocation::create(['name' => 'Ward Store', 'code' => 'WARD-AVG', 'status' => 'active']);
+
+        foreach ([
+            [MovementType::StockOut, 90, today()->subDays(89)->startOfDay()],
+            [MovementType::Issuance, 180, now()],
+            [MovementType::StockOut, 900, today()->subDays(90)->endOfDay()],
+            [MovementType::Issuance, 900, now()->addMinute()],
+            [MovementType::Transfer, 900, now()],
+            [MovementType::Adjustment, 900, now()],
+            [MovementType::Disposal, 900, now()],
+            [MovementType::StockIn, 900, now()],
+            [MovementType::DepartmentReturn, 900, now()],
+            [MovementType::ReturnToSupplier, 900, now()],
+        ] as [$type, $quantity, $movedAt]) {
+            StockMovement::create([
+                'item_id' => $item->id, 'movement_type' => $type,
+                'quantity' => $quantity, 'from_location_id' => $location->id,
+                'moved_at' => $movedAt,
+            ]);
+        }
+
+        $response = $this->actingAs($manager)->get(route('inventory.items'))
+            ->assertOk()->assertSee('Average consumption (units/day, last 90 days)')
+            ->assertSee('3.00 unit/day');
+        $this->assertSame(3.0, $response->viewData('items')->first()->averageConsumptionPerDay());
+        $this->actingAs($manager)->getJson('/api/v1/inventory-items/'.$item->id)
+            ->assertOk()->assertJsonPath('data.average_consumption_units_per_day_90d', 3);
+
+        StockMovement::create([
+            'item_id' => $item->id, 'movement_type' => MovementType::Issuance,
+            'quantity' => 90, 'from_location_id' => $location->id, 'moved_at' => now(),
+        ]);
+        $this->actingAs($manager)->getJson('/api/v1/inventory-items/'.$item->id)
+            ->assertOk()->assertJsonPath('data.average_consumption_units_per_day_90d', 4);
     }
 
     public function test_expiration_filter_orders_items_from_nearest_to_furthest_expiration_date(): void

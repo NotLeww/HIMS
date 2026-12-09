@@ -106,10 +106,12 @@ class ProcurementController extends Controller implements HasMiddleware
         $canCreateStandaloneRfq = $tab === 'sourcing_rfqs'
             && $request->user()->can(Permission::ManageSourcing->value);
         $items = ($canCreateRequisition || $canCreateStandaloneRfq)
-            ? InventoryItem::query()->orderBy('name')->get(['id', 'name', 'sku', 'unit', 'unit_cost'])
-            : ($needsItems ? InventoryItem::active()->with('category:id,name')->orderBy('name')->get([
+            ? InventoryItem::query()->select(['id', 'name', 'sku', 'unit', 'unit_cost', 'priority_level', 'quantity_on_hand', 'reorder_level'])
+                ->withDepletionMetrics()->orderByRestockPriority()->get()
+            : ($needsItems ? InventoryItem::active()->select([
                 'id', 'name', 'sku', 'unit', 'category_id', 'unit_cost', 'lead_time_days',
-            ]) : collect());
+                'priority_level', 'quantity_on_hand', 'reorder_level',
+            ])->with('category:id,name')->withDepletionMetrics()->orderByRestockPriority()->get() : collect());
         $suppliers = in_array($tab, ['orders_revisions', 'legacy_canvass', 'sourcing_rfqs'], true) ? Supplier::procurementEligible()
             ->when($tab === 'orders_revisions', fn ($query) => $query->with('latestApprovedScorecard'))
             ->orderBy('name')
@@ -352,6 +354,8 @@ class ProcurementController extends Controller implements HasMiddleware
     {
         abort_unless($item->status === 'active', 404);
 
+        $item = InventoryItem::query()->withDepletionMetrics()->findOrFail($item->id);
+
         $forecast = $this->demandForecastService->forecast($item);
         $terms = SupplierProduct::query()
             ->with(['supplier', 'prices.contract'])
@@ -373,6 +377,10 @@ class ProcurementController extends Controller implements HasMiddleware
                 'reorder_point' => (int) $forecast['reorder_point'],
                 'recent_demand' => (int) $forecast['historical_usage'],
                 'average_daily_usage' => (float) $forecast['average_daily_usage'],
+                'average_consumption_units_per_day_90d' => $item->averageConsumptionPerDay(),
+                'average_consumption_label' => $item->averageConsumptionLabel(),
+                'priority_label' => $item->effectivePriority()->shortLabel(),
+                'reorder_level' => (int) $item->reorder_level,
                 'suggested_order_quantity' => (int) $forecast['suggested_order_quantity'],
                 'trend' => $forecast['trend']->label(),
             ],

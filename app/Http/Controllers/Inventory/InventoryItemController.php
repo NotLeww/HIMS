@@ -82,7 +82,7 @@ class InventoryItemController extends Controller implements HasMiddleware
             ? (string) $request->query('expiry')
             : null;
         $rotationModes = [
-            'restock_priority' => 'Restock Priority — High prio & frequent stockouts',
+            'restock_priority' => 'Restock Priority — priority, then average consumption',
             'fefo' => 'Expiration — Nearest to furthest (FEFO)',
             'expiry_desc' => 'Expiration — Furthest to nearest',
             'fifo' => 'FIFO — Oldest receipt first',

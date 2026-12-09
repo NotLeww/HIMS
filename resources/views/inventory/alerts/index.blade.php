@@ -187,7 +187,7 @@
                         <x-ui.icon name="arrows-right-left" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 rotate-90 text-neutral-400" />
                         <select id="alerts-priority" class="h-9 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                             <option value="critical">Grouped · Critical First</option>
-                            <option value="restock_priority">Restock Priority · High Prio &amp; History</option>
+                            <option value="restock_priority">Restock Priority · Priority, then average consumption</option>
                             <option value="fefo">FEFO · Earliest Expiry</option>
                             <option value="fifo">FIFO · Oldest Stock</option>
                             <option value="depletion_history">Most Frequently Depleted</option>
@@ -196,6 +196,7 @@
                         </select>
                     </label>
                 </div>
+                <p class="mt-2 text-xs text-neutral-600 dark:text-neutral-300">Restock priority: item priority, then average consumption. Equal averages use alert severity, depletion history, shortage, then item name.</p>
             </div>
 
             {{-- Alerts Queue Canvas --}}
@@ -431,6 +432,10 @@
                         <div class="flex items-center justify-between gap-2 border-t border-neutral-100 dark:border-neutral-800/80 pt-2">
                             <span class="text-neutral-500 dark:text-neutral-400 font-medium">Depletion Record (90d):</span>
                             <span class="font-semibold text-neutral-900 dark:text-neutral-100 text-right" x-text="item?.depletion_summary || 'No recorded stockouts or issuances in 90d'"></span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 border-t border-neutral-100 dark:border-neutral-800/80 pt-2">
+                            <span class="text-neutral-500 dark:text-neutral-400 font-medium">Average consumption (units/day, last 90 days)</span>
+                            <span class="font-semibold text-neutral-900 dark:text-neutral-100 text-right" x-text="item?.average_consumption_label || 'No recorded consumption'"></span>
                         </div>
                         <div class="flex items-center justify-between border-t border-neutral-100 dark:border-neutral-800/80 pt-2">
                             <span class="text-neutral-500 dark:text-neutral-400 font-medium">Assigned Supplier:</span>
@@ -791,10 +796,12 @@
 
         function compareAlertRestockTieBreak(a, b) {
             return Number(b.dataset.alertItemPriorityWeight || 2) - Number(a.dataset.alertItemPriorityWeight || 2)
+                || Number(b.dataset.alertConsumed90d || 0) - Number(a.dataset.alertConsumed90d || 0)
+                || Number(a.dataset.alertPriority) - Number(b.dataset.alertPriority)
                 || compareDepletionHistory(a, b)
                 || Number(b.dataset.alertDeficit || 0) - Number(a.dataset.alertDeficit || 0)
-                || compareOptionalDates(a, b, 'alertExpiry')
-                || a.dataset.alertName.localeCompare(b.dataset.alertName);
+                || a.dataset.alertName.localeCompare(b.dataset.alertName)
+                || Number(a.dataset.alertItemId) - Number(b.dataset.alertItemId);
         }
 
         function renderPriorityPillHtml(priorityLevel) {
@@ -893,6 +900,7 @@
                 if (effectiveSort === 'name') return a.dataset.alertName.localeCompare(b.dataset.alertName);
                 if (effectiveSort === 'restock_priority') {
                     return Number(b.dataset.alertItemPriorityWeight || 2) - Number(a.dataset.alertItemPriorityWeight || 2)
+                        || Number(b.dataset.alertConsumed90d || 0) - Number(a.dataset.alertConsumed90d || 0)
                         || Number(a.dataset.alertPriority) - Number(b.dataset.alertPriority)
                         || compareAlertRestockTieBreak(a, b);
                 }
@@ -1021,6 +1029,7 @@
             lowStockCount,
             consumed90d,
             consumptionEvents90d,
+            averageConsumptionLabel,
             depletionSummary,
             deficit,
             unitRaw,
@@ -1113,6 +1122,7 @@
                         </div>
                     </div>
 
+                    <p class="mt-2 text-xs text-neutral-600 dark:text-neutral-300">Average consumption (units/day, last 90 days): <span class="font-semibold tabular-nums">${escapeHtml(averageConsumptionLabel || 'No recorded consumption')}</span></p>
                     <div class="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-xs dark:border-neutral-800/80">
                         <span data-alert-order-reason class="min-w-0 truncate text-neutral-500 dark:text-neutral-400">${escapeHtml(defaultMeta)}</span>
                         <button
@@ -1314,6 +1324,7 @@
                             lowStockCount: item.low_stock_history_count ?? 0,
                             consumed90d: item.consumed_units_90d ?? 0,
                             consumptionEvents90d: item.consumption_events_90d ?? 0,
+                            averageConsumptionLabel: item.average_consumption_label,
                             depletionSummary: item.depletion_summary || '',
                             deficit,
                             unitRaw,
@@ -1367,6 +1378,7 @@
                             lowStockCount: item.low_stock_history_count ?? 0,
                             consumed90d: item.consumed_units_90d ?? 0,
                             consumptionEvents90d: item.consumption_events_90d ?? 0,
+                            averageConsumptionLabel: item.average_consumption_label,
                             depletionSummary: item.depletion_summary || '',
                             deficit: 0,
                             unitRaw,
@@ -1417,6 +1429,7 @@
                             lowStockCount: item.low_stock_history_count ?? 0,
                             consumed90d: item.consumed_units_90d ?? 0,
                             consumptionEvents90d: item.consumption_events_90d ?? 0,
+                            averageConsumptionLabel: item.average_consumption_label,
                             depletionSummary: item.depletion_summary || '',
                             deficit: 0,
                             unitRaw,

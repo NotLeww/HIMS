@@ -458,12 +458,12 @@ class InventoryItem extends Model
 
     /**
      * Attach historical stockout frequency (from stock_alerts) and 90-day
-     * real consumption velocity (from stock_movements) for record-based
-     * restock tie-breaking when items share the same priority level.
+     * real consumption (from stock_movements) for average-based restock
+     * tie-breaking when items share the same priority level.
      */
     public function scopeWithDepletionMetrics($query, int $windowDays = 90)
     {
-        $since = now()->subDays(max(1, $windowDays));
+        $since = today()->subDays(max(1, $windowDays) - 1)->startOfDay();
         $consumptionTypes = MovementType::consumptionValues();
 
         return $query
@@ -474,33 +474,52 @@ class InventoryItem extends Model
                     ->where('type', AlertType::LowStock->value),
                 'movements as consumption_events_90d' => fn ($movement) => $movement
                     ->whereIn('movement_type', $consumptionTypes)
-                    ->where('moved_at', '>=', $since),
+                    ->whereBetween('moved_at', [$since, now()]),
             ])
             ->addSelect([
                 'consumed_units_90d' => StockMovement::query()
                     ->selectRaw('COALESCE(SUM(quantity), 0)')
                     ->whereColumn('stock_movements.item_id', 'inventory_items.id')
                     ->whereIn('movement_type', $consumptionTypes)
-                    ->where('moved_at', '>=', $since),
+                    ->whereBetween('moved_at', [$since, now()]),
             ]);
     }
 
     /**
      * Order items by clinical/operational restock priority, breaking ties among
-     * equal-priority items using live depletion severity, historical stockout
-     * frequency, 90-day consumption velocity, and unit shortage deficit.
+     * equal-priority items by 90-day average consumption. Since every item
+     * uses the same 90-day divisor, sorting by consumed units is equivalent.
+     * Stock severity and history resolve equal averages.
      */
     public function scopeOrderByRestockPriority($query)
     {
         return $query
             ->orderByRaw("CASE priority_level WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 2 END DESC")
+            ->orderByDesc('consumed_units_90d')
             ->orderByRaw('CASE WHEN quantity_on_hand <= 0 THEN 2 WHEN reorder_level > 0 AND quantity_on_hand <= reorder_level THEN 1 ELSE 0 END DESC')
             ->orderByDesc('stockout_history_count')
             ->orderByDesc('low_stock_history_count')
-            ->orderByDesc('consumed_units_90d')
             ->orderByDesc('consumption_events_90d')
             ->orderByRaw('CASE WHEN reorder_level > quantity_on_hand THEN (reorder_level - quantity_on_hand) ELSE 0 END DESC')
-            ->orderBy('name');
+            ->orderBy('name')
+            ->orderBy('id');
+    }
+
+    public function averageConsumptionPerDay(): float
+    {
+        return (int) ($this->consumed_units_90d ?? 0) / 90;
+    }
+
+    public function hasRecordedConsumption(): bool
+    {
+        return (int) ($this->consumption_events_90d ?? 0) > 0;
+    }
+
+    public function averageConsumptionLabel(): string
+    {
+        return $this->hasRecordedConsumption()
+            ? number_format($this->averageConsumptionPerDay(), 2).' '.($this->unit ?: 'units').'/day'
+            : 'No recorded consumption';
     }
 
     /**

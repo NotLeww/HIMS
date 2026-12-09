@@ -128,6 +128,9 @@
                         @endif
                     </div>
                 </div>
+                @if (($filters['rotation'] ?? '') === 'restock_priority' || (($filters['rotation'] ?? '') === '' && ($filters['priority'] ?? '') !== ''))
+                    <p class="mt-2 text-xs text-neutral-600 dark:text-neutral-300">Restock order: priority, then average consumption. Equal averages use current stock severity, stockout and low-stock history, consumption events, shortage, then item name.</p>
+                @endif
             </form>
 
             <div class="overflow-x-auto min-w-full">
@@ -143,6 +146,7 @@
                             @endif
                             <th scope="col" class="w-40 min-w-[140px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap">Qty</th>
                             <th scope="col" class="w-24 min-w-[80px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap">Reorder</th>
+                            <th scope="col" class="hidden lg:table-cell min-w-[180px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300">Average consumption (units/day, last 90 days)</th>
                             <th scope="col" class="w-32 min-w-[120px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap" title="Earliest expiration among active batches with stock on hand">Next Expiry</th>
                             @can(\App\Enums\Permission::ViewSuppliers->value)
                                 <th scope="col" class="w-56 min-w-[180px] px-3.5 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap">Supplier</th>
@@ -159,6 +163,7 @@
                             <tr class="transition-colors hover:bg-neutral-50/70 dark:hover:bg-neutral-800/50">
                                 <td class="px-3.5 py-2.5 font-medium text-neutral-900 dark:text-neutral-100">
                                     <div>{{ $item->name }}</div>
+                                    <div class="mt-1 text-[11px] font-normal leading-relaxed text-neutral-600 dark:text-neutral-300 lg:hidden">Average consumption (units/day, last 90 days): {{ $item->averageConsumptionLabel() }}</div>
                                     @if ($item->defaultLocation)
                                         <div class="text-[11px] text-neutral-500 dark:text-neutral-400 font-normal flex items-center gap-1 mt-0.5" title="Default storage location: {{ $item->defaultLocation->name }}">
                                             <svg class="h-3 w-3 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -198,6 +203,7 @@
                                     </div>
                                 </td>
                                 <td class="px-3 py-2.5 text-neutral-600 dark:text-neutral-400 whitespace-nowrap">{{ $item->reorder_level }}</td>
+                                <td class="hidden lg:table-cell px-3 py-2.5 text-neutral-600 dark:text-neutral-400 whitespace-nowrap">{{ $item->averageConsumptionLabel() }}</td>
                                 @php
                                     $nextExpiry = $item->next_expiry_date
                                         ? \Illuminate\Support\Carbon::parse($item->next_expiry_date)

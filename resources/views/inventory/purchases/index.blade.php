@@ -43,6 +43,10 @@
                     'contextLoaded' => false,
                     'catalog_unit_cost' => (float) $item->unit_cost,
                     'lead_time_days' => (int) ($item->lead_time_days ?: 7),
+                    'priority_label' => $item->effectivePriority()->shortLabel(),
+                    'reorder_level' => (int) $item->reorder_level,
+                    'average_consumption_units_per_day_90d' => $item->averageConsumptionPerDay(),
+                    'average_consumption_label' => $item->averageConsumptionLabel(),
                 ];
             })->values() : [],
             'suppliers' => $activeTab === 'orders_revisions' && $canIssuePurchaseOrder ? $suppliers->map(fn ($supplier) => [
@@ -467,6 +471,7 @@
                          prUnitPrice: 45.00,
                          prSelectedCost: 0,
                          prSelectedUom: 'units',
+                         prSelectedGuidance: '',
                          prSelectedBudget: null,
                          prCostCenterSelected: false,
                          prItemChanged(event) {
@@ -475,6 +480,7 @@
                                  this.prUnitPrice = parseFloat(opt.dataset.cost);
                                  this.prSelectedUom = opt.dataset.uom || 'units';
                              }
+                             this.prSelectedGuidance = opt?.dataset.guidance || '';
                          },
                          prCostCenterChanged(event) {
                              const opt = event.target.options[event.target.selectedIndex];
@@ -569,11 +575,12 @@
                             <select name="item_id" @change="prItemChanged($event)" class="w-full rounded-lg border border-neutral-300 pl-3 pr-10 py-2 text-sm focus:border-primary-500 focus:ring-primary-500" required>
                                 <option value="">Select Item from Catalog</option>
                                 @foreach($items as $item)
-                                    <option value="{{ $item->id }}" data-cost="{{ $item->unit_cost }}" data-uom="{{ $item->unit }}" data-sku="{{ $item->sku }}">
-                                        {{ $item->name }} ({{ $item->sku }}) — ₱{{ number_format($item->unit_cost, 2) }} / {{ $item->unit ?: 'unit' }}
+                                    <option value="{{ $item->id }}" data-cost="{{ $item->unit_cost }}" data-uom="{{ $item->unit }}" data-sku="{{ $item->sku }}" data-guidance="{{ $item->effectivePriority()->shortLabel() }} priority; current stock {{ $item->quantity_on_hand }}; reorder level {{ $item->reorder_level }}; average consumption (units/day, last 90 days): {{ $item->averageConsumptionLabel() }}">
+                                        {{ $item->name }} ({{ $item->sku }}) — {{ $item->effectivePriority()->shortLabel() }} priority; stock {{ $item->quantity_on_hand }}; reorder {{ $item->reorder_level }}; {{ $item->averageConsumptionLabel() }} — ₱{{ number_format($item->unit_cost, 2) }} / {{ $item->unit ?: 'unit' }}
                                     </option>
                                 @endforeach
                             </select>
+                            <p x-show="prSelectedGuidance" x-cloak x-text="prSelectedGuidance" class="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300"></p>
                         </div>
 
                         {{-- Requested Quantity (Strict Numbers Only) --}}
@@ -807,14 +814,15 @@
                         </div>
 
                         @unless($selectedPurchaseRequest)
-                            <div>
+                            <div x-data="{ itemGuidance: '' }">
                                 <label for="rfq-item" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">Item to Sourcing</label>
-                                <select id="rfq-item" name="item_id" class="w-full rounded-lg border border-neutral-300 py-2 pl-3 pr-10 text-sm focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100" required>
+                                <select id="rfq-item" name="item_id" x-on:change="itemGuidance = $event.target.selectedOptions[0]?.dataset.guidance || ''" class="w-full rounded-lg border border-neutral-300 py-2 pl-3 pr-10 text-sm focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100" required>
                                     <option value="">Select Item</option>
                                     @foreach($items as $item)
-                                        <option value="{{ $item->id }}">{{ $item->name }} ({{ $item->sku }})</option>
+                                        <option value="{{ $item->id }}" data-guidance="{{ $item->effectivePriority()->shortLabel() }} priority; current stock {{ $item->quantity_on_hand }}; reorder level {{ $item->reorder_level }}; average consumption (units/day, last 90 days): {{ $item->averageConsumptionLabel() }}">{{ $item->name }} ({{ $item->sku }}) - {{ $item->effectivePriority()->shortLabel() }} priority; stock {{ $item->quantity_on_hand }}; reorder {{ $item->reorder_level }}; {{ $item->averageConsumptionLabel() }}</option>
                                     @endforeach
                                 </select>
+                                <p x-show="itemGuidance" x-cloak x-text="itemGuidance" class="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300"></p>
                             </div>
                             <div>
                                 <label for="rfq-target-quantity" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">Target Quantity</label>
@@ -1718,7 +1726,7 @@
                                     <x-ui.field name="item_id" label="Inventory item" type="select" required x-model="itemId">
                                         <option value="">Select an active item</option>
                                         @foreach($items as $item)
-                                            <option value="{{ $item->id }}" @selected((string) old('item_id') === (string) $item->id)>{{ $item->name }} ({{ $item->sku }})</option>
+                                            <option value="{{ $item->id }}" @selected((string) old('item_id') === (string) $item->id)>{{ $item->name }} ({{ $item->sku }}) - {{ $item->effectivePriority()->shortLabel() }} priority; stock {{ $item->quantity_on_hand }}; reorder {{ $item->reorder_level }}; {{ $item->averageConsumptionLabel() }}</option>
                                         @endforeach
                                     </x-ui.field>
 
@@ -1731,7 +1739,8 @@
                                     {{-- Item context: only the figures that decide whether to reorder. --}}
                                     <div x-show="selectedItem()?.contextLoaded" x-cloak class="rounded-md border border-neutral-200 bg-neutral-50 p-2.5">
                                         <p class="truncate text-[10px] font-semibold uppercase tracking-wide text-neutral-500" x-text="selectedItem()?.category"></p>
-                                        <dl class="mt-1.5 grid grid-cols-3 gap-2">
+                                        <dl class="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                            <div><dt class="text-[10px] uppercase tracking-wide text-neutral-500">Priority</dt><dd class="mt-0.5 text-sm font-semibold text-neutral-900" x-text="selectedItem()?.priority_label"></dd></div>
                                             <div>
                                                 <dt class="text-[10px] uppercase tracking-wide text-neutral-500">On hand</dt>
                                                 <dd class="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900"><span x-text="formatNumber(selectedItem()?.current_stock)"></span> <span class="text-[10px] font-normal text-neutral-500" x-text="selectedItem()?.unit"></span></dd>
@@ -1740,6 +1749,8 @@
                                                 <dt class="text-[10px] uppercase tracking-wide text-neutral-500">Reorder point</dt>
                                                 <dd class="mt-0.5 text-sm font-semibold tabular-nums" x-bind:class="Number(selectedItem()?.current_stock || 0) <= Number(selectedItem()?.reorder_point || 0) ? 'text-danger-700' : 'text-neutral-900'" x-text="formatNumber(selectedItem()?.reorder_point)"></dd>
                                             </div>
+                                            <div><dt class="text-[10px] uppercase tracking-wide text-neutral-500">Reorder level</dt><dd class="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900" x-text="formatNumber(selectedItem()?.reorder_level)"></dd></div>
+                                            <div class="col-span-2 sm:col-span-3"><dt class="text-[10px] uppercase tracking-wide text-neutral-500">Average consumption (units/day, last 90 days)</dt><dd class="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900" x-text="selectedItem()?.average_consumption_label"></dd></div>
                                             <div>
                                                 <dt class="text-[10px] uppercase tracking-wide text-neutral-500">90-day demand</dt>
                                                 <dd class="mt-0.5 text-sm font-semibold tabular-nums text-neutral-900"><span x-text="formatNumber(selectedItem()?.recent_demand)"></span> <span class="text-[10px] font-normal text-neutral-500" x-text="selectedItem()?.trend"></span></dd>
@@ -2983,16 +2994,17 @@
                                 </div>
 
                                 {{-- Row 2: Item (8 cols) & Requested quantity (4 cols) --}}
-                                <div class="col-span-12 sm:col-span-8">
+                                <div class="col-span-12 sm:col-span-8" x-data="{ itemGuidance: '' }">
                                     <label class="mb-1 block text-xs font-semibold text-neutral-700">
                                         Item <span class="text-danger-600">*</span>
                                     </label>
-                                    <select id="request-item-select" name="item_id" class="block w-full rounded-lg border border-neutral-300 bg-white pl-3 pr-8 py-1.5 text-xs text-neutral-800 shadow-2xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors" required>
+                                    <select id="request-item-select" name="item_id" x-on:change="itemGuidance = $event.target.selectedOptions[0]?.dataset.guidance || ''" class="block w-full rounded-lg border border-neutral-300 bg-white pl-3 pr-8 py-1.5 text-xs text-neutral-800 shadow-2xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors" required>
                                         <option value="">Select item</option>
                                         @foreach($items as $item)
-                                            <option value="{{ $item->id }}">{{ $item->name }} ({{ $item->sku }})</option>
+                                            <option value="{{ $item->id }}" data-guidance="{{ $item->effectivePriority()->shortLabel() }} priority; current stock {{ $item->quantity_on_hand }}; reorder level {{ $item->reorder_level }}; average consumption (units/day, last 90 days): {{ $item->averageConsumptionLabel() }}">{{ $item->name }} ({{ $item->sku }}) - {{ $item->effectivePriority()->shortLabel() }} priority; stock {{ $item->quantity_on_hand }}; reorder {{ $item->reorder_level }}; {{ $item->averageConsumptionLabel() }}</option>
                                         @endforeach
                                     </select>
+                                    <p x-show="itemGuidance" x-cloak x-text="itemGuidance" class="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300"></p>
                                 </div>
                                 <div class="col-span-12 sm:col-span-4">
                                     <label class="mb-1 block text-xs font-semibold text-neutral-700">
@@ -3456,10 +3468,21 @@
                     fetchApiJson('/api/v1/suppliers?per_page=100')
                 ]);
 
-                const items = itemsPayload.data || [];
+                const stockSeverity = item => Number(item.quantity_on_hand) <= 0 ? 2 : Number(item.reorder_level) > 0 && Number(item.quantity_on_hand) <= Number(item.reorder_level) ? 1 : 0;
+                const items = (itemsPayload.data || []).sort((a, b) =>
+                    Number(b.priority_weight || 2) - Number(a.priority_weight || 2)
+                    || Number(b.consumed_units_90d || 0) - Number(a.consumed_units_90d || 0)
+                    || stockSeverity(b) - stockSeverity(a)
+                    || Number(b.stockout_history_count || 0) - Number(a.stockout_history_count || 0)
+                    || Number(b.low_stock_history_count || 0) - Number(a.low_stock_history_count || 0)
+                    || Number(b.consumption_events_90d || 0) - Number(a.consumption_events_90d || 0)
+                    || Math.max(0, Number(b.reorder_level || 0) - Number(b.quantity_on_hand || 0)) - Math.max(0, Number(a.reorder_level || 0) - Number(a.quantity_on_hand || 0))
+                    || String(a.name).localeCompare(String(b.name))
+                    || Number(a.id) - Number(b.id)
+                );
                 const suppliers = suppliersPayload.data || [];
 
-                const itemOptions = ['<option value="">Select item</option>', ...items.map(item => `<option value="${item.id}">${item.name} (${item.sku || ''})</option>`)];
+                const itemOptions = ['<option value="">Select item</option>', ...items.map(item => `<option value="${Number(item.id)}" data-guidance="${escapeHtml(item.priority_label)} priority; current stock ${Number(item.quantity_on_hand)}; reorder level ${Number(item.reorder_level)}; average consumption (units/day, last 90 days): ${escapeHtml(item.average_consumption_label)}">${escapeHtml(item.name)} (${escapeHtml(item.sku || '')}) - ${escapeHtml(item.priority_label)} priority; stock ${Number(item.quantity_on_hand)}; reorder ${Number(item.reorder_level)}; ${escapeHtml(item.average_consumption_label)}</option>`)];
                 const supplierOptions = ['<option value="">Select supplier</option>', ...suppliers.map(supplier => `<option value="${supplier.id}">${supplier.name}</option>`)];
 
                 itemSelectIds.forEach(id => {

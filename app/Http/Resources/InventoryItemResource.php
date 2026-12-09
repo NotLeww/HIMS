@@ -54,6 +54,8 @@ class InventoryItemResource extends JsonResource
             'low_stock_history_count' => (int) ($this->low_stock_history_count ?? 0),
             'consumed_units_90d' => (int) ($this->consumed_units_90d ?? 0),
             'consumption_events_90d' => (int) ($this->consumption_events_90d ?? 0),
+            'average_consumption_units_per_day_90d' => $this->averageConsumptionPerDay(),
+            'average_consumption_label' => $this->averageConsumptionLabel(),
             'depletion_summary' => $this->depletionHistorySummary(),
             'is_batch_tracked' => $this->is_batch_tracked,
             'is_serial_tracked' => $this->is_serial_tracked,
