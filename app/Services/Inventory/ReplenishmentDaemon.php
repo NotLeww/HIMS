@@ -178,7 +178,7 @@ class ReplenishmentDaemon
                 'procurement_method' => 'shopping',
                 'total_estimated_amount' => $totalEst,
                 'currency' => 'PHP',
-                'priority' => ($atp <= 0) ? 'high' : 'medium',
+                'priority' => ($atp <= 0 || $lockedItem->isHighPriority()) ? 'high' : 'medium',
                 'status' => RequisitionStatus::Draft->value,
                 'is_emergency' => false,
             ]);

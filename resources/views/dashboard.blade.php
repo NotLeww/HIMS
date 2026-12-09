@@ -158,26 +158,59 @@
 
         {{-- 4. Inventory value --}}
         @can(\App\Enums\Permission::ViewProcurementSensitiveData->value)
-        <a href="{{ route('inventory.reports') }}" x-ref="inventoryValueTile"
-           data-metric-title="Highest-value items"
-           @if($inventoryValueDetails) data-metric-details="{{ json_encode($inventoryValueDetails) }}" @endif
-           class="group rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900/95 flex flex-col justify-between hover:border-emerald-400 dark:hover:border-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-all duration-150">
+        <div x-ref="inventoryValueTile"
+             data-metric-title="Highest-value items"
+             @if($inventoryValueDetails) data-metric-details="{{ json_encode($inventoryValueDetails) }}" @endif
+             class="group relative rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900/95 flex flex-col justify-between hover:border-emerald-400 dark:hover:border-emerald-600 transition-all duration-150">
+            <a href="{{ route('inventory.reports') }}"
+               aria-label="View inventory valuation reports"
+               class="absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"></a>
             {{-- Zone 1: Header --}}
             <div class="flex items-center justify-between gap-2">
-                <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Inventory value</p>
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Inventory value</p>
+                    <button
+                        type="button"
+                        @click.prevent.stop="toggleInventoryValue()"
+                        :aria-pressed="inventoryValueHidden.toString()"
+                        :aria-label="inventoryValueHidden ? 'Show inventory value' : 'Hide inventory value'"
+                        :title="inventoryValueHidden ? 'Show inventory value' : 'Hide inventory value'"
+                        data-inventory-value-toggle
+                        class="relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-emerald-700/75 hover:bg-emerald-100/80 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-300/75 dark:hover:bg-emerald-950/80 dark:hover:text-emerald-200 transition-colors duration-150"
+                    >
+                        <span x-show="!inventoryValueHidden">
+                            <x-ui.icon name="eye" class="h-4 w-4" />
+                        </span>
+                        <span x-show="inventoryValueHidden" x-cloak>
+                            <x-ui.icon name="eye-slash" class="h-4 w-4" />
+                        </span>
+                    </button>
+                </div>
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 ring-1 ring-emerald-200 dark:ring-emerald-800/50 group-hover:scale-105 transition-transform duration-150">
                     <x-ui.icon name="chart-bar" class="h-5 w-5" />
                 </span>
             </div>
             {{-- Zone 2: Value --}}
-            <div class="mt-3 flex items-baseline gap-1.5">
-                <span class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight tabular-nums text-neutral-950 dark:text-white truncate" data-stat-value>₱{{ number_format($totalInventoryValue, 2) }}</span>
+            <div class="mt-3 flex items-baseline gap-1.5 min-w-0">
+                <span
+                    x-show="!inventoryValueHidden"
+                    class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight tabular-nums text-neutral-950 dark:text-white truncate"
+                    data-stat-value
+                >₱{{ number_format($totalInventoryValue, 2) }}</span>
+                <span
+                    x-show="inventoryValueHidden"
+                    x-cloak
+                    aria-hidden="true"
+                    class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight tabular-nums text-neutral-400 dark:text-neutral-500 select-none"
+                    data-stat-masked
+                >₱ ••••••••</span>
+                <span x-show="inventoryValueHidden" x-cloak class="sr-only">Inventory value hidden</span>
             </div>
             {{-- Zone 3: Footer --}}
             <div class="mt-3.5 flex items-center border-t border-neutral-100 pt-2.5 dark:border-neutral-800/80">
                 <span class="text-xs sm:text-sm font-medium text-neutral-600 dark:text-neutral-300 truncate" data-stat-hint>{{ number_format($storageLocations) }} storage locations</span>
             </div>
-        </a>
+        </div>
         @endcan
 
     </div>

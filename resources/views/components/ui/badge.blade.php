@@ -52,6 +52,11 @@
         'voucher_created' => 'primary',
         'approved_for_payment' => 'primary',
 
+        // item restock priority levels
+        'high_priority' => 'danger',
+        'medium_priority' => 'primary',
+        'low_priority' => 'neutral',
+
         // movement types — direction of stock, not health
         'stock_in' => 'success', 'stock_out' => 'primary', 'transfer' => 'primary',
         'adjustment' => 'neutral', 'disposal' => 'danger',

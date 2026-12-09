@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AlertType;
+use App\Enums\ItemPriority;
+use App\Enums\MovementType;
 use App\Enums\UnitOfMeasure;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +40,7 @@ class InventoryItem extends Model
         'pick_face_minimum',
         'pick_face_maximum',
         'abc_class',
+        'priority_level',
         'costing_method',
         'quantity_on_hand',
         'reserved_quantity',
@@ -59,6 +63,7 @@ class InventoryItem extends Model
 
     protected $casts = [
         'archived_at' => 'datetime',
+        'priority_level' => ItemPriority::class,
         'is_batch_tracked' => 'boolean',
         'is_serial_tracked' => 'boolean',
         'is_expiry_tracked' => 'boolean',
@@ -435,6 +440,126 @@ class InventoryItem extends Model
             ->orWhere(fn ($inner) => $inner
                 ->where('reorder_level', '>', 0)
                 ->whereColumn('quantity_on_hand', '<=', 'reorder_level')));
+    }
+
+    public function effectivePriority(): ItemPriority
+    {
+        if ($this->priority_level instanceof ItemPriority) {
+            return $this->priority_level;
+        }
+
+        return ItemPriority::tryFrom((string) $this->priority_level) ?? ItemPriority::Medium;
+    }
+
+    public function isHighPriority(): bool
+    {
+        return $this->effectivePriority() === ItemPriority::High;
+    }
+
+    /**
+     * Attach historical stockout frequency (from stock_alerts) and 90-day
+     * real consumption velocity (from stock_movements) for record-based
+     * restock tie-breaking when items share the same priority level.
+     */
+    public function scopeWithDepletionMetrics($query, int $windowDays = 90)
+    {
+        $since = now()->subDays(max(1, $windowDays));
+        $consumptionTypes = MovementType::consumptionValues();
+
+        return $query
+            ->withCount([
+                'alerts as stockout_history_count' => fn ($alert) => $alert
+                    ->where('type', AlertType::OutOfStock->value),
+                'alerts as low_stock_history_count' => fn ($alert) => $alert
+                    ->where('type', AlertType::LowStock->value),
+                'movements as consumption_events_90d' => fn ($movement) => $movement
+                    ->whereIn('movement_type', $consumptionTypes)
+                    ->where('moved_at', '>=', $since),
+            ])
+            ->addSelect([
+                'consumed_units_90d' => StockMovement::query()
+                    ->selectRaw('COALESCE(SUM(quantity), 0)')
+                    ->whereColumn('stock_movements.item_id', 'inventory_items.id')
+                    ->whereIn('movement_type', $consumptionTypes)
+                    ->where('moved_at', '>=', $since),
+            ]);
+    }
+
+    /**
+     * Order items by clinical/operational restock priority, breaking ties among
+     * equal-priority items using live depletion severity, historical stockout
+     * frequency, 90-day consumption velocity, and unit shortage deficit.
+     */
+    public function scopeOrderByRestockPriority($query)
+    {
+        return $query
+            ->orderByRaw("CASE priority_level WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 2 END DESC")
+            ->orderByRaw('CASE WHEN quantity_on_hand <= 0 THEN 2 WHEN reorder_level > 0 AND quantity_on_hand <= reorder_level THEN 1 ELSE 0 END DESC')
+            ->orderByDesc('stockout_history_count')
+            ->orderByDesc('low_stock_history_count')
+            ->orderByDesc('consumed_units_90d')
+            ->orderByDesc('consumption_events_90d')
+            ->orderByRaw('CASE WHEN reorder_level > quantity_on_hand THEN (reorder_level - quantity_on_hand) ELSE 0 END DESC')
+            ->orderBy('name');
+    }
+
+    /**
+     * Filter items by the expiration window of their active, stocked batches.
+     */
+    public function scopeExpiryWindow($query, string $window)
+    {
+        $stockedDatedBatches = fn ($batch, ?\Closure $dateConstraint = null) => $batch
+            ->active()
+            ->whereNotNull('expiry_date')
+            ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0))
+            ->when($dateConstraint !== null, $dateConstraint);
+
+        return match ($window) {
+            'has_expiry' => $query->whereHas('batches', fn ($b) => $stockedDatedBatches($b)),
+            'expired' => $query->whereHas('batches', fn ($b) => $stockedDatedBatches(
+                $b,
+                fn ($q) => $q->whereDate('expiry_date', '<=', today()),
+            )),
+            'critical_30' => $query->whereHas('batches', fn ($b) => $stockedDatedBatches(
+                $b,
+                fn ($q) => $q->whereDate('expiry_date', '>', today())
+                    ->whereDate('expiry_date', '<=', today()->addDays(ItemBatch::CRITICAL_EXPIRY_DAYS)),
+            )),
+            'expiring_90' => $query->whereHas('batches', fn ($b) => $stockedDatedBatches(
+                $b,
+                fn ($q) => $q->whereDate('expiry_date', '>', today())
+                    ->whereDate('expiry_date', '<=', today()->addDays(ItemBatch::EXPIRING_SOON_DAYS)),
+            )),
+            'valid_over_90' => $query->whereHas('batches', fn ($b) => $stockedDatedBatches(
+                $b,
+                fn ($q) => $q->whereDate('expiry_date', '>', today()->addDays(ItemBatch::EXPIRING_SOON_DAYS)),
+            )),
+            default => $query,
+        };
+    }
+
+    /**
+     * Concise, human-readable summary of historical depletion & consumption
+     * records explaining why an item ranks ahead in restock priority.
+     */
+    public function depletionHistorySummary(): ?string
+    {
+        $stockouts = (int) ($this->stockout_history_count ?? 0);
+        $lowAlerts = (int) ($this->low_stock_history_count ?? 0);
+        $consumed90d = (int) ($this->consumed_units_90d ?? 0);
+
+        $parts = [];
+        if ($stockouts > 0) {
+            $parts[] = $stockouts.'x stockout '.($stockouts === 1 ? 'record' : 'records');
+        } elseif ($lowAlerts > 0) {
+            $parts[] = $lowAlerts.'x low-stock '.($lowAlerts === 1 ? 'record' : 'records');
+        }
+
+        if ($consumed90d > 0) {
+            $parts[] = number_format($consumed90d).' '.($this->unit ?: 'units').' issued (90d)';
+        }
+
+        return $parts !== [] ? implode(' · ', $parts) : null;
     }
 
     public function dpriReferencePrices(): HasMany

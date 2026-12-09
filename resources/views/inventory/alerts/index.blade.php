@@ -16,14 +16,14 @@
                 {{-- Zone 1: Header --}}
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Out of Stock</p>
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/80 dark:text-rose-300 dark:ring-rose-800/50">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-800/50">
                         <x-ui.icon name="x-mark" class="h-5 w-5" />
                     </span>
                 </div>
                 {{-- Zone 2: Primary Value --}}
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="stat-out-of-stock" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-rose-600 dark:text-rose-400">—</span>
-                    <span class="text-sm sm:text-base font-bold text-rose-500/80 dark:text-rose-400/80">items</span>
+                    <span id="stat-out-of-stock" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-neutral-900 dark:text-white">—</span>
+                    <span class="text-sm sm:text-base font-bold text-neutral-500 dark:text-neutral-400">items</span>
                 </div>
                 {{-- Zone 3: Footer --}}
                 <div class="mt-3.5 flex items-center border-t border-neutral-100 pt-2.5 dark:border-neutral-800/80">
@@ -36,14 +36,14 @@
                 {{-- Zone 1: Header --}}
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Low Stock Warnings</p>
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:ring-amber-800/50">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/80 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800/50">
                         <x-ui.icon name="bell-alert" class="h-5 w-5" />
                     </span>
                 </div>
                 {{-- Zone 2: Primary Value --}}
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="stat-low-stock" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-amber-600 dark:text-amber-400">—</span>
-                    <span class="text-sm sm:text-base font-bold text-amber-600/80 dark:text-amber-400/80">items</span>
+                    <span id="stat-low-stock" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-neutral-900 dark:text-white">—</span>
+                    <span class="text-sm sm:text-base font-bold text-neutral-500 dark:text-neutral-400">items</span>
                 </div>
                 {{-- Zone 3: Footer --}}
                 <div class="mt-3.5 flex items-center border-t border-neutral-100 pt-2.5 dark:border-neutral-800/80">
@@ -56,14 +56,14 @@
                 {{-- Zone 1: Header --}}
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Expiring Soon</p>
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/80 dark:text-indigo-300 dark:ring-indigo-800/50">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/80 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800/50">
                         <x-ui.icon name="clock" class="h-5 w-5" />
                     </span>
                 </div>
                 {{-- Zone 2: Primary Value --}}
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="stat-expiring" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-indigo-600 dark:text-indigo-400">—</span>
-                    <span class="text-sm sm:text-base font-bold text-indigo-600/80 dark:text-indigo-400/80">batches</span>
+                    <span id="stat-expiring" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-neutral-900 dark:text-white">—</span>
+                    <span class="text-sm sm:text-base font-bold text-neutral-500 dark:text-neutral-400">batches</span>
                 </div>
                 {{-- Zone 3: Footer --}}
                 <div class="mt-3.5 flex items-center border-t border-neutral-100 pt-2.5 dark:border-neutral-800/80">
@@ -75,13 +75,13 @@
             <a href="#alerts-list" aria-controls="alerts-list" aria-label="Show expired-batch alerts" data-alert-filter="expired" data-metric-title="Expired batches" data-metric-details="[]" class="group rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900/95 flex flex-col justify-between cursor-pointer hover:border-rose-300 hover:shadow-sm active:bg-neutral-50 aria-[current=true]:border-rose-400 aria-[current=true]:ring-1 aria-[current=true]:ring-rose-300 focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 dark:hover:border-rose-700 dark:active:bg-neutral-800/80 dark:aria-[current=true]:border-rose-600 dark:aria-[current=true]:ring-rose-700 dark:focus-visible:ring-offset-neutral-950 transition-[box-shadow,border-color,background-color] motion-safe:duration-150">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-xs sm:text-sm font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Expired Batches</p>
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/80 dark:text-rose-300 dark:ring-rose-800/50">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-800/50">
                         <x-ui.icon name="exclamation-triangle" class="h-5 w-5" />
                     </span>
                 </div>
                 <div class="mt-3 flex items-baseline gap-1.5">
-                    <span id="stat-expired" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-rose-600 dark:text-rose-400">&mdash;</span>
-                    <span class="text-sm sm:text-base font-bold text-rose-500/80 dark:text-rose-400/80">batches</span>
+                    <span id="stat-expired" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums text-neutral-900 dark:text-white">&mdash;</span>
+                    <span class="text-sm sm:text-base font-bold text-neutral-500 dark:text-neutral-400">batches</span>
                 </div>
                 <div class="mt-3.5 flex items-center border-t border-neutral-100 pt-2.5 dark:border-neutral-800/80">
                     <span class="text-xs sm:text-sm font-medium text-neutral-600 dark:text-neutral-300 truncate">0 days remaining or past due</span>
@@ -89,60 +89,137 @@
             </a>
         </div>
 
-        {{-- Main Alerts Section (Viewport-Fitting with Internal Scroll) --}}
+        {{-- Main Alerts Queue Section --}}
         <x-ui.card :padding="false">
             <x-slot:header>
                 <div class="flex items-center gap-3">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 ring-1 ring-primary-100 dark:bg-primary-950/70 dark:text-primary-300 dark:ring-primary-900/70">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 ring-1 ring-primary-100 dark:bg-primary-950/70 dark:text-primary-300 dark:ring-primary-900/70">
                         <x-ui.icon name="archive-box" class="h-5 w-5" />
                     </span>
                     <div class="min-w-0">
-                        <h2 class="text-base font-bold tracking-tight text-neutral-950 sm:text-lg dark:text-white">Live Inventory Attention Queue</h2>
-                        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Automated monitor triggers and critical stock surveillance.</p>
+                        <h2 class="text-base font-bold tracking-tight text-neutral-950 dark:text-white">Live Inventory Attention Queue</h2>
+                        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Grouped by clinical urgency with real-time stock thresholds and FEFO batch surveillance.</p>
                     </div>
                 </div>
             </x-slot:header>
 
             <x-slot:actions>
-                <div class="grid w-full gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(16rem,1fr)_minmax(10rem,auto)_minmax(11rem,auto)_auto]">
-                    <label class="relative block sm:col-span-2 xl:col-span-1">
+                <div class="flex items-center gap-2.5">
+                    <x-ui.loader id="alerts-api-status" size="sm" label="Scanning stock levels..." class="text-xs text-neutral-500 dark:text-neutral-400" />
+                    <span id="alerts-visible-summary" hidden class="inline-flex items-center rounded-lg border border-neutral-200/90 bg-neutral-50 px-2.5 py-1 text-xs font-medium tabular-nums text-neutral-600 dark:border-neutral-800 dark:bg-neutral-800/70 dark:text-neutral-300"></span>
+                </div>
+            </x-slot:actions>
+
+            {{-- Organized Filter & Search Toolbar --}}
+            <div class="space-y-3 border-b border-neutral-200/80 bg-neutral-50/70 px-4 py-3.5 sm:px-5 dark:border-neutral-800 dark:bg-neutral-900/60">
+                {{-- Row 1: Segmented Quick-Filter Pills --}}
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter alerts by severity">
+                        <button type="button" data-alert-tab="all" aria-pressed="true" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition dark:bg-primary-600">
+                            <span>All Alerts</span>
+                            <span data-queue-count="all" class="rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-white">0</span>
+                        </button>
+                        <button type="button" data-alert-tab="out_of_stock" aria-pressed="false" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80">
+                            <span class="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true"></span>
+                            <span>Out of Stock</span>
+                            <span data-queue-count="out_of_stock" class="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">0</span>
+                        </button>
+                        <button type="button" data-alert-tab="low_stock" aria-pressed="false" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80">
+                            <span class="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+                            <span>Low Stock</span>
+                            <span data-queue-count="low_stock" class="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">0</span>
+                        </button>
+                        <button type="button" data-alert-tab="expiring_soon" aria-pressed="false" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80">
+                            <span class="h-2 w-2 rounded-full bg-indigo-500" aria-hidden="true"></span>
+                            <span>Expiring Soon</span>
+                            <span data-queue-count="expiring_soon" class="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">0</span>
+                        </button>
+                        <button type="button" data-alert-tab="expired" aria-pressed="false" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80">
+                            <span class="h-2 w-2 rounded-full bg-rose-600" aria-hidden="true"></span>
+                            <span>Expired</span>
+                            <span data-queue-count="expired" class="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">0</span>
+                        </button>
+                    </div>
+
+                    <button id="alerts-clear-filter" type="button" hidden class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-neutral-700 shadow-2xs transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
+                        <x-ui.icon name="x-mark" class="h-3.5 w-3.5" />
+                        <span>Reset filters</span>
+                    </button>
+                </div>
+
+                {{-- Row 2: Search, Category, Priority, Expiration Window, and Sort Controls --}}
+                <div class="grid w-full gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(14rem,1fr)_11.5rem_11.5rem_13.5rem_14.5rem]">
+                    <label class="relative block sm:col-span-2 lg:col-span-3 xl:col-span-1">
                         <span class="sr-only">Search inventory alerts</span>
                         <x-ui.icon name="magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                        <input id="alerts-search" type="search" autocomplete="off" placeholder="Search item, category, or code..." class="h-10 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-3 text-xs text-neutral-900 shadow-2xs placeholder:text-neutral-400 focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder:text-neutral-500" />
+                        <input id="alerts-search" type="search" autocomplete="off" placeholder="Search item name, SKU, batch, or category..." class="h-9 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-3 text-xs text-neutral-900 shadow-2xs placeholder:text-neutral-400 focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder:text-neutral-500" />
                     </label>
                     <label class="relative block">
                         <span class="sr-only">Filter alerts by category</span>
                         <x-ui.icon name="funnel" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-                        <select id="alerts-category" class="h-10 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                        <select id="alerts-category" class="h-9 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                             <option value="all">All Categories</option>
+                        </select>
+                    </label>
+                    <label class="relative block">
+                        <span class="sr-only">Filter alerts by item priority</span>
+                        <x-ui.icon name="bolt" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                        <select id="alerts-item-priority" class="h-9 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                            <option value="all">All Priorities</option>
+                            <option value="high">High Priority</option>
+                            <option value="medium">Medium Priority</option>
+                            <option value="low">Low Priority</option>
+                        </select>
+                    </label>
+                    <label class="relative block">
+                        <span class="sr-only">Filter alerts by expiration date</span>
+                        <x-ui.icon name="calendar" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+                        <select id="alerts-expiry-window" class="h-9 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                            <option value="all">All Expiration Dates</option>
+                            <option value="has_expiry">With Expiry (Nearest &rarr; Furthest)</option>
+                            <option value="expired">Expired (&le; 0 days)</option>
+                            <option value="critical_30">Critical Expiry (1&ndash;30 days)</option>
+                            <option value="expiring_90">Expiring Soon (1&ndash;90 days)</option>
                         </select>
                     </label>
                     <label class="relative block">
                         <span class="sr-only">Sort inventory alerts</span>
                         <x-ui.icon name="arrows-right-left" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 rotate-90 text-neutral-400" />
-                        <select id="alerts-priority" class="h-10 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
-                            <option value="critical">Critical First</option>
+                        <select id="alerts-priority" class="h-9 w-full rounded-lg border-neutral-300 bg-white pl-9 pr-8 text-xs font-medium text-neutral-700 shadow-2xs focus:border-primary-500 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
+                            <option value="critical">Grouped · Critical First</option>
+                            <option value="restock_priority">Restock Priority · High Prio &amp; History</option>
                             <option value="fefo">FEFO · Earliest Expiry</option>
                             <option value="fifo">FIFO · Oldest Stock</option>
+                            <option value="depletion_history">Most Frequently Depleted</option>
                             <option value="shortage">Largest Shortage</option>
                             <option value="name">Item Name A–Z</option>
                         </select>
                     </label>
-                    <button id="alerts-clear-filter" type="button" hidden class="inline-flex min-h-9 items-center rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 shadow-2xs transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700 dark:focus-visible:ring-offset-neutral-900">
-                        Clear card filter
-                    </button>
-                    <x-ui.loader id="alerts-api-status" size="sm" label="Scanning stock levels..." class="col-span-full text-xs text-neutral-500 dark:text-neutral-400" />
                 </div>
-            </x-slot:actions>
+            </div>
 
-            {{-- Viewport-Constrained Scrollable Body --}}
-            <div class="max-h-[calc(100dvh-17rem)] min-h-[360px] overflow-y-auto bg-neutral-50/60 p-4 sm:p-5 dark:bg-neutral-950/30">
-                <div id="alerts-list" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                    {{-- Skeleton Loading Placeholder --}}
-                    @foreach (range(1, 5) as $placeholder)
-                        <div class="h-52 animate-pulse rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-                            <div class="flex gap-3"><div class="h-10 w-10 rounded-xl bg-neutral-200 dark:bg-neutral-800"></div><div class="flex-1 space-y-2"><div class="h-3.5 w-3/4 rounded bg-neutral-200 dark:bg-neutral-800"></div><div class="h-2.5 w-1/2 rounded bg-neutral-100 dark:bg-neutral-800/70"></div></div></div>
-                            <div class="mt-5 grid grid-cols-2 gap-2"><div class="h-16 rounded-lg bg-neutral-100 dark:bg-neutral-800/70"></div><div class="h-16 rounded-lg bg-neutral-100 dark:bg-neutral-800/70"></div></div>
+            {{-- Alerts Queue Canvas --}}
+            <div class="bg-neutral-50/40 p-4 sm:p-5 dark:bg-neutral-950/25">
+                <div id="alerts-list" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {{-- Skeleton Loading Placeholder matching final card anatomy --}}
+                    @foreach (range(1, 4) as $placeholder)
+                        <div class="animate-pulse rounded-xl border border-neutral-200/90 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+                            <div class="flex items-center justify-between">
+                                <div class="h-5 w-24 rounded-md bg-neutral-200 dark:bg-neutral-800"></div>
+                                <div class="h-3.5 w-6 rounded bg-neutral-100 dark:bg-neutral-800/70"></div>
+                            </div>
+                            <div class="mt-3 flex items-start gap-3">
+                                <div class="h-9 w-9 shrink-0 rounded-lg bg-neutral-100 dark:bg-neutral-800"></div>
+                                <div class="min-w-0 flex-1 space-y-1.5">
+                                    <div class="h-4 w-3/4 rounded bg-neutral-200 dark:bg-neutral-800"></div>
+                                    <div class="h-3 w-1/2 rounded bg-neutral-100 dark:bg-neutral-800/70"></div>
+                                </div>
+                            </div>
+                            <div class="mt-3.5 h-16 rounded-lg bg-neutral-100/90 dark:bg-neutral-800/60"></div>
+                            <div class="mt-3 flex items-center justify-between border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
+                                <div class="h-3 w-24 rounded bg-neutral-100 dark:bg-neutral-800/70"></div>
+                                <div class="h-6 w-16 rounded-lg bg-neutral-100 dark:bg-neutral-800"></div>
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -325,9 +402,37 @@
                         </div>
                     </div>
 
-                    {{-- Item Specifications & Tracking Details --}}
+                    {{-- Item Specifications, Priority & Depletion History --}}
                     <div class="rounded-xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3.5 space-y-2 text-xs">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-neutral-500 dark:text-neutral-400 font-medium">Restock Priority:</span>
+                            @can(\App\Enums\Permission::ManageItems->value)
+                                <div class="inline-flex items-center gap-1 rounded-lg bg-neutral-100 p-0.5 dark:bg-neutral-800" role="group" aria-label="Change item restock priority">
+                                    <button type="button" x-on:click="setItemPriority('high')" :disabled="updatingPriority"
+                                            class="cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                                            :class="(item?.priority_level || 'medium') === 'high' ? 'bg-rose-600 text-white shadow-2xs' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'">
+                                        High
+                                    </button>
+                                    <button type="button" x-on:click="setItemPriority('medium')" :disabled="updatingPriority"
+                                            class="cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                                            :class="(item?.priority_level || 'medium') === 'medium' ? 'bg-neutral-900 text-white shadow-2xs dark:bg-primary-600' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'">
+                                        Medium
+                                    </button>
+                                    <button type="button" x-on:click="setItemPriority('low')" :disabled="updatingPriority"
+                                            class="cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                                            :class="(item?.priority_level || 'medium') === 'low' ? 'bg-neutral-700 text-white shadow-2xs dark:bg-neutral-600' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'">
+                                        Low
+                                    </button>
+                                </div>
+                            @else
+                                <span class="font-semibold text-neutral-900 dark:text-neutral-100" x-text="item?.priority_label || 'Medium'"></span>
+                            @endcan
+                        </div>
+                        <div class="flex items-center justify-between gap-2 border-t border-neutral-100 dark:border-neutral-800/80 pt-2">
+                            <span class="text-neutral-500 dark:text-neutral-400 font-medium">Depletion Record (90d):</span>
+                            <span class="font-semibold text-neutral-900 dark:text-neutral-100 text-right" x-text="item?.depletion_summary || 'No recorded stockouts or issuances in 90d'"></span>
+                        </div>
+                        <div class="flex items-center justify-between border-t border-neutral-100 dark:border-neutral-800/80 pt-2">
                             <span class="text-neutral-500 dark:text-neutral-400 font-medium">Assigned Supplier:</span>
                             <span class="font-semibold text-neutral-900 dark:text-neutral-100" x-text="item?.supplier?.name || 'No accredited supplier assigned'"></span>
                         </div>
@@ -501,6 +606,8 @@
         }
 
         let activeAlertFilter = 'all';
+        let allAlertCardElements = [];
+        let hasLoadedAlerts = false;
 
         const alertFilterLabels = {
             out_of_stock: 'out-of-stock items',
@@ -508,6 +615,33 @@
             expiring_soon: 'batches expiring soon',
             expired: 'expired batches',
         };
+
+        const alertSectionGroups = [
+            {
+                key: 'out_of_stock',
+                title: 'Out of Stock',
+                subtitle: 'Depleted items requiring immediate replenishment',
+                dotClass: 'bg-rose-500',
+            },
+            {
+                key: 'expired',
+                title: 'Expired Batches',
+                subtitle: 'Past-due lots requiring quarantine or write-off',
+                dotClass: 'bg-rose-600',
+            },
+            {
+                key: 'expiring_soon',
+                title: 'Expiring Soon',
+                subtitle: 'Stocked batches within the 1–90 day FEFO window',
+                dotClass: 'bg-indigo-500',
+            },
+            {
+                key: 'low_stock',
+                title: 'Low Stock Warnings',
+                subtitle: 'Items at or below safety reorder threshold',
+                dotClass: 'bg-amber-500',
+            },
+        ];
 
         function metricDetails(records, formatter, emptyMessage) {
             const details = records.slice(0, 5).map(formatter).filter(Boolean);
@@ -536,6 +670,44 @@
             else element.style.setProperty('display', 'none', 'important');
         }
 
+        function updateStatValue(element, count, activeColorClasses) {
+            if (!element) return;
+
+            const baseClasses = 'text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight tabular-nums';
+            const zeroClasses = 'text-neutral-400 dark:text-neutral-500';
+            element.textContent = count.toLocaleString();
+            element.className = `${baseClasses} ${count > 0 ? activeColorClasses : zeroClasses}`;
+        }
+
+        function updateQueueTabCounts(counts) {
+            Object.entries(counts).forEach(([key, value]) => {
+                const badge = document.querySelector(`[data-queue-count="${key}"]`);
+                if (badge) badge.textContent = value.toLocaleString();
+            });
+        }
+
+        function syncAlertTabStyles() {
+            document.querySelectorAll('[data-alert-tab]').forEach(tab => {
+                const isActive = tab.dataset.alertTab === activeAlertFilter;
+                tab.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                tab.className = isActive
+                    ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white shadow-2xs transition dark:bg-primary-600'
+                    : 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80';
+
+                const countBadge = tab.querySelector('[data-queue-count]');
+                if (countBadge) {
+                    countBadge.className = isActive
+                        ? 'rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-white'
+                        : 'rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300';
+                }
+            });
+
+            document.querySelectorAll('[data-alert-filter]').forEach(card => {
+                if (card.dataset.alertFilter === activeAlertFilter) card.setAttribute('aria-current', 'true');
+                else card.removeAttribute('aria-current');
+            });
+        }
+
         function compareOptionalDates(a, b, dataKey) {
             const dateA = a.dataset[dataKey] || '';
             const dateB = b.dataset[dataKey] || '';
@@ -550,48 +722,123 @@
         function formatQueueDate(value) {
             if (!value) return null;
 
+            const parsed = new Date(`${value}T00:00:00`);
+            if (Number.isNaN(parsed.getTime())) return value;
+
             return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                .format(new Date(`${value}T00:00:00`));
+                .format(parsed);
         }
 
         function alertOrderReason(card, priority) {
             if (priority === 'fefo') {
                 const expiry = formatQueueDate(card.dataset.alertExpiry);
-                return expiry ? `Expires ${expiry}` : 'No stocked expiry';
+                return expiry ? `Expires ${expiry}` : (card.dataset.defaultMeta || 'No stocked expiry');
             }
 
             if (priority === 'fifo') {
                 const fifoDate = formatQueueDate(card.dataset.alertFifo);
-                return fifoDate ? `Oldest stock ${fifoDate}` : 'No stocked batch';
+                return fifoDate ? `Oldest stock ${fifoDate}` : (card.dataset.defaultMeta || 'No stocked batch');
             }
 
             if (priority === 'shortage') {
                 const deficit = Number(card.dataset.alertDeficit);
-                return deficit > 0 ? `${deficit.toLocaleString()} unit shortage` : 'No shortage';
+                const unit = card.dataset.alertUnit || 'units';
+                return deficit > 0 ? `Shortage: ${deficit.toLocaleString()} ${unit}` : (card.dataset.defaultMeta || 'No shortage');
             }
 
-            if (priority === 'name') return 'A–Z';
+            if (priority === 'depletion_history' || priority === 'restock_priority') {
+                return card.dataset.depletionMeta || card.dataset.defaultMeta || '';
+            }
 
-            return {
-                out_of_stock: 'Out of stock',
-                expired: 'Expired batch',
-                expiring_soon: Number(card.dataset.alertPriority) === 2 ? 'Critical expiry' : 'Expiring soon',
-                low_stock: 'Low stock',
-            }[card.dataset.alertKind] || 'Attention required';
+            return card.dataset.defaultMeta || '';
         }
 
-        function updateAlertRanks(itemCards, priority) {
-            let visibleRank = 0;
+        function daysUntilIsoDate(isoDate) {
+            if (!isoDate) return null;
 
-            itemCards.forEach(card => {
-                if (card.hidden) return;
+            const target = new Date(`${isoDate}T00:00:00`);
+            if (Number.isNaN(target.getTime())) return null;
 
-                visibleRank += 1;
+            const now = new Date();
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+            return Math.round((target.getTime() - todayStart.getTime()) / 86400000);
+        }
+
+        function matchesExpiryWindowFilter(card, expiryWindow) {
+            if (!expiryWindow || expiryWindow === 'all') return true;
+
+            const expiryDate = card.dataset.alertExpiry || '';
+            if (!expiryDate) return false;
+            if (expiryWindow === 'has_expiry') return true;
+
+            const days = daysUntilIsoDate(expiryDate);
+            if (days === null) return false;
+
+            if (expiryWindow === 'expired') return days <= 0;
+            if (expiryWindow === 'critical_30') return days >= 1 && days <= 30;
+            if (expiryWindow === 'expiring_90') return days >= 1 && days <= 90;
+
+            return true;
+        }
+
+        function compareDepletionHistory(a, b) {
+            return Number(b.dataset.alertStockoutCount || 0) - Number(a.dataset.alertStockoutCount || 0)
+                || Number(b.dataset.alertLowStockCount || 0) - Number(a.dataset.alertLowStockCount || 0)
+                || Number(b.dataset.alertConsumed90d || 0) - Number(a.dataset.alertConsumed90d || 0)
+                || Number(b.dataset.alertConsumptionEvents || 0) - Number(a.dataset.alertConsumptionEvents || 0);
+        }
+
+        function compareAlertRestockTieBreak(a, b) {
+            return Number(b.dataset.alertItemPriorityWeight || 2) - Number(a.dataset.alertItemPriorityWeight || 2)
+                || compareDepletionHistory(a, b)
+                || Number(b.dataset.alertDeficit || 0) - Number(a.dataset.alertDeficit || 0)
+                || compareOptionalDates(a, b, 'alertExpiry')
+                || a.dataset.alertName.localeCompare(b.dataset.alertName);
+        }
+
+        function renderPriorityPillHtml(priorityLevel) {
+            if (priorityLevel === 'high') {
+                return `<span data-card-priority-pill class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/60" title="High Priority — Essential / must not stock out">High Prio</span>`;
+            }
+
+            if (priorityLevel === 'low') {
+                return `<span data-card-priority-pill class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400" title="Low Priority — Routine stock">Low Prio</span>`;
+            }
+
+            return `<span data-card-priority-pill hidden></span>`;
+        }
+
+        function updateAlertRanks(visibleCards, priority) {
+            visibleCards.forEach((card, index) => {
                 const rank = card.querySelector('[data-alert-rank]');
                 const reason = card.querySelector('[data-alert-order-reason]');
-                if (rank) rank.textContent = `#${visibleRank}`;
-                if (reason) reason.textContent = alertOrderReason(card, priority);
+                if (rank) rank.textContent = `#${index + 1}`;
+                if (reason) {
+                    const text = alertOrderReason(card, priority);
+                    reason.textContent = text;
+                    reason.title = text;
+                }
             });
+        }
+
+        function createFilteredEmptyState() {
+            const emptyState = document.createElement('div');
+            emptyState.dataset.alertFilterEmpty = '';
+            emptyState.className = 'col-span-full rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center dark:border-neutral-700 dark:bg-neutral-900';
+
+            const title = document.createElement('p');
+            title.className = 'text-sm font-semibold text-neutral-800 dark:text-neutral-200';
+            title.textContent = activeAlertFilter === 'all'
+                ? 'No matching inventory alerts found'
+                : `No matching ${alertFilterLabels[activeAlertFilter]} found`;
+
+            const message = document.createElement('p');
+            message.className = 'mt-1 text-xs text-neutral-500 dark:text-neutral-400';
+            message.textContent = 'Adjust your search or reset active filters to return to the attention queue.';
+            emptyState.append(title, message);
+
+            return emptyState;
         }
 
         function applyAlertFilter() {
@@ -600,84 +847,288 @@
 
             const searchTerm = document.getElementById('alerts-search')?.value.trim().toLowerCase() || '';
             const category = document.getElementById('alerts-category')?.value || 'all';
-            const priority = document.getElementById('alerts-priority')?.value || 'critical';
-            const itemCards = Array.from(container.querySelectorAll('[data-alert-kind]'));
+            const itemPriorityFilter = document.getElementById('alerts-item-priority')?.value || 'all';
+            const expiryWindowFilter = document.getElementById('alerts-expiry-window')?.value || 'all';
+            const rawPriority = document.getElementById('alerts-priority')?.value || 'critical';
+            const effectiveSort = (expiryWindowFilter !== 'all' && rawPriority === 'critical')
+                ? 'fefo'
+                : rawPriority;
+            const hasActiveControls = activeAlertFilter !== 'all'
+                || searchTerm !== ''
+                || category !== 'all'
+                || itemPriorityFilter !== 'all'
+                || expiryWindowFilter !== 'all';
 
-            itemCards.forEach(card => {
+            syncAlertTabStyles();
+
+            const clearFilter = document.getElementById('alerts-clear-filter');
+            if (clearFilter) setAlertVisibility(clearFilter, hasActiveControls);
+
+            if (!hasLoadedAlerts) return;
+
+            const summaryBadge = document.getElementById('alerts-visible-summary');
+
+            if (allAlertCardElements.length === 0) {
+                container.querySelector('[data-alert-filter-empty]')?.remove();
+                const allEmptyState = container.querySelector('[data-alert-empty-all]');
+                if (allEmptyState) setAlertVisibility(allEmptyState, !hasActiveControls);
+                if (hasActiveControls) container.append(createFilteredEmptyState());
+                if (summaryBadge) {
+                    summaryBadge.textContent = '0 active alerts';
+                    setAlertVisibility(summaryBadge, true);
+                }
+                return;
+            }
+
+            const visibleCards = allAlertCardElements.filter(card => {
                 const matchesCard = activeAlertFilter === 'all' || card.dataset.alertKind === activeAlertFilter;
                 const matchesSearch = !searchTerm || card.dataset.alertSearch?.includes(searchTerm);
                 const matchesCategory = category === 'all' || card.dataset.alertCategory === category;
-                setAlertVisibility(card, matchesCard && matchesSearch && matchesCategory);
+                const matchesItemPriority = itemPriorityFilter === 'all' || card.dataset.alertItemPriority === itemPriorityFilter;
+                const matchesExpiryWindow = matchesExpiryWindowFilter(card, expiryWindowFilter);
+                return matchesCard && matchesSearch && matchesCategory && matchesItemPriority && matchesExpiryWindow;
             });
 
-            itemCards.sort((a, b) => {
-                if (priority === 'name') return a.dataset.alertName.localeCompare(b.dataset.alertName);
-                if (priority === 'shortage') return Number(b.dataset.alertDeficit) - Number(a.dataset.alertDeficit);
-                if (priority === 'fefo') {
-                    return compareOptionalDates(a, b, 'alertExpiry')
+            visibleCards.sort((a, b) => {
+                if (effectiveSort === 'name') return a.dataset.alertName.localeCompare(b.dataset.alertName);
+                if (effectiveSort === 'restock_priority') {
+                    return Number(b.dataset.alertItemPriorityWeight || 2) - Number(a.dataset.alertItemPriorityWeight || 2)
+                        || Number(a.dataset.alertPriority) - Number(b.dataset.alertPriority)
+                        || compareAlertRestockTieBreak(a, b);
+                }
+                if (effectiveSort === 'depletion_history') {
+                    return compareDepletionHistory(a, b)
+                        || Number(b.dataset.alertItemPriorityWeight || 2) - Number(a.dataset.alertItemPriorityWeight || 2)
                         || Number(a.dataset.alertPriority) - Number(b.dataset.alertPriority)
                         || a.dataset.alertName.localeCompare(b.dataset.alertName);
                 }
-                if (priority === 'fifo') {
+                if (effectiveSort === 'shortage') {
+                    return Number(b.dataset.alertDeficit) - Number(a.dataset.alertDeficit)
+                        || compareAlertRestockTieBreak(a, b);
+                }
+                if (effectiveSort === 'fefo') {
+                    return compareOptionalDates(a, b, 'alertExpiry')
+                        || compareAlertRestockTieBreak(a, b);
+                }
+                if (effectiveSort === 'fifo') {
                     return compareOptionalDates(a, b, 'alertFifo')
-                        || Number(a.dataset.alertPriority) - Number(b.dataset.alertPriority)
-                        || a.dataset.alertName.localeCompare(b.dataset.alertName);
+                        || compareAlertRestockTieBreak(a, b);
                 }
 
                 return Number(a.dataset.alertPriority) - Number(b.dataset.alertPriority)
-                    || a.dataset.alertName.localeCompare(b.dataset.alertName);
+                    || compareAlertRestockTieBreak(a, b);
             });
-            itemCards.forEach(card => container.append(card));
-            updateAlertRanks(itemCards, priority);
 
-            container.querySelector('[data-alert-filter-empty]')?.remove();
-            const allEmptyState = container.querySelector('[data-alert-empty-all]');
-            const hasActiveControls = activeAlertFilter !== 'all' || searchTerm !== '' || category !== 'all';
-            if (allEmptyState) setAlertVisibility(allEmptyState, !hasActiveControls);
+            updateAlertRanks(visibleCards, effectiveSort);
 
-            if (hasActiveControls && !itemCards.some(card => !card.hidden)) {
-                const emptyState = document.createElement('div');
-                emptyState.dataset.alertFilterEmpty = '';
-                emptyState.className = 'col-span-full rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center dark:border-neutral-700 dark:bg-neutral-900';
-
-                const title = document.createElement('p');
-                title.className = 'text-sm font-semibold text-neutral-800 dark:text-neutral-200';
-                title.textContent = activeAlertFilter === 'all'
-                    ? 'No matching inventory alerts found'
-                    : `No matching ${alertFilterLabels[activeAlertFilter]} found`;
-
-                const message = document.createElement('p');
-                message.className = 'mt-1 text-xs text-neutral-500 dark:text-neutral-400';
-                message.textContent = 'Adjust the search or filters to return to the attention queue.';
-                emptyState.append(title, message);
-                container.append(emptyState);
+            if (summaryBadge) {
+                summaryBadge.textContent = visibleCards.length === allAlertCardElements.length
+                    ? `${visibleCards.length.toLocaleString()} active ${visibleCards.length === 1 ? 'alert' : 'alerts'}`
+                    : `Showing ${visibleCards.length.toLocaleString()} of ${allAlertCardElements.length.toLocaleString()}`;
+                setAlertVisibility(summaryBadge, true);
             }
 
-            const clearFilter = document.getElementById('alerts-clear-filter');
-            if (clearFilter) setAlertVisibility(clearFilter, activeAlertFilter !== 'all');
+            container.replaceChildren();
 
-            document.querySelectorAll('[data-alert-filter]').forEach(card => {
-                if (card.dataset.alertFilter === activeAlertFilter) card.setAttribute('aria-current', 'true');
-                else card.removeAttribute('aria-current');
-            });
+            if (visibleCards.length === 0) {
+                container.className = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+                container.append(createFilteredEmptyState());
+                return;
+            }
+
+            const shouldGroup = activeAlertFilter === 'all' && effectiveSort === 'critical';
+
+            if (shouldGroup) {
+                container.className = 'space-y-6';
+
+                alertSectionGroups.forEach(group => {
+                    const groupCards = visibleCards.filter(card => card.dataset.alertKind === group.key);
+                    if (groupCards.length === 0) return;
+
+                    const section = document.createElement('section');
+                    section.dataset.alertSection = group.key;
+                    section.className = 'space-y-3';
+
+                    const header = document.createElement('div');
+                    header.className = 'flex items-center justify-between gap-3 border-b border-neutral-200/80 pb-2 dark:border-neutral-800';
+                    header.innerHTML = `
+                        <div class="flex min-w-0 items-center gap-2">
+                            <span class="h-2 w-2 shrink-0 rounded-full ${group.dotClass}" aria-hidden="true"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-200">${escapeHtml(group.title)}</h3>
+                            <span class="inline-flex items-center rounded-md bg-neutral-200/75 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">${groupCards.length.toLocaleString()}</span>
+                            <span class="hidden truncate text-xs text-neutral-500 sm:inline dark:text-neutral-400">&middot; ${escapeHtml(group.subtitle)}</span>
+                        </div>
+                    `;
+
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+                    groupCards.forEach(card => grid.append(card));
+
+                    section.append(header, grid);
+                    container.append(section);
+                });
+            } else {
+                container.className = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+                visibleCards.forEach(card => container.append(card));
+            }
         }
 
         function initializeAlertFilters() {
             document.querySelectorAll('[data-alert-filter]').forEach(card => {
                 card.addEventListener('click', () => {
-                    activeAlertFilter = card.dataset.alertFilter;
+                    activeAlertFilter = activeAlertFilter === card.dataset.alertFilter ? 'all' : card.dataset.alertFilter;
+                    applyAlertFilter();
+                });
+            });
+
+            document.querySelectorAll('[data-alert-tab]').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    activeAlertFilter = tab.dataset.alertTab || 'all';
                     applyAlertFilter();
                 });
             });
 
             document.getElementById('alerts-clear-filter')?.addEventListener('click', () => {
                 activeAlertFilter = 'all';
+                const searchInput = document.getElementById('alerts-search');
+                const categorySelect = document.getElementById('alerts-category');
+                const itemPrioritySelect = document.getElementById('alerts-item-priority');
+                const expiryWindowSelect = document.getElementById('alerts-expiry-window');
+                if (searchInput) searchInput.value = '';
+                if (categorySelect) categorySelect.value = 'all';
+                if (itemPrioritySelect) itemPrioritySelect.value = 'all';
+                if (expiryWindowSelect) expiryWindowSelect.value = 'all';
                 applyAlertFilter();
             });
 
             document.getElementById('alerts-search')?.addEventListener('input', applyAlertFilter);
             document.getElementById('alerts-category')?.addEventListener('change', applyAlertFilter);
+            document.getElementById('alerts-item-priority')?.addEventListener('change', applyAlertFilter);
+            document.getElementById('alerts-expiry-window')?.addEventListener('change', applyAlertFilter);
             document.getElementById('alerts-priority')?.addEventListener('change', applyAlertFilter);
+        }
+
+        function buildAlertCardHtml({
+            itemId,
+            kind,
+            category,
+            searchText,
+            itemName,
+            priority,
+            itemPriorityLevel,
+            itemPriorityWeight,
+            stockoutCount,
+            lowStockCount,
+            consumed90d,
+            consumptionEvents90d,
+            depletionSummary,
+            deficit,
+            unitRaw,
+            expiryDateRaw,
+            fifoDateRaw,
+            defaultMeta,
+            accentBarClass,
+            badgeClass,
+            dotClass,
+            badgeLabel,
+            iconHtml,
+            skuText,
+            subtitleExtra,
+            leftMetricLabel,
+            leftMetricValueHtml,
+            rightMetricLabel,
+            rightMetricValueHtml,
+            progressColorClass,
+            progressPercent,
+            modalKey,
+            modalType,
+        }) {
+            const safeTitle = escapeHtml(itemName || 'Unnamed Item');
+            const metaText = `${skuText}${subtitleExtra ? ' · ' + subtitleExtra : ''}`;
+            const normalizedPriority = itemPriorityLevel || 'medium';
+            const combinedDepletionMeta = depletionSummary || defaultMeta;
+
+            return `
+                <article
+                    data-alert-item-id="${escapeHtml(String(itemId || ''))}"
+                    data-alert-kind="${kind}"
+                    data-alert-category="${category || 'Uncategorized'}"
+                    data-alert-search="${escapeHtml(searchText)}"
+                    data-alert-name="${escapeHtml((itemName || '').toLowerCase())}"
+                    data-alert-priority="${priority}"
+                    data-alert-item-priority="${escapeHtml(normalizedPriority)}"
+                    data-alert-item-priority-weight="${Number(itemPriorityWeight || 2)}"
+                    data-alert-stockout-count="${Number(stockoutCount || 0)}"
+                    data-alert-low-stock-count="${Number(lowStockCount || 0)}"
+                    data-alert-consumed-90d="${Number(consumed90d || 0)}"
+                    data-alert-consumption-events="${Number(consumptionEvents90d || 0)}"
+                    data-alert-deficit="${deficit}"
+                    data-alert-unit="${unitRaw}"
+                    data-alert-expiry="${escapeHtml(expiryDateRaw || '')}"
+                    data-alert-fifo="${escapeHtml(fifoDateRaw || '')}"
+                    data-default-meta="${escapeHtml(defaultMeta)}"
+                    data-depletion-meta="${escapeHtml(combinedDepletionMeta)}"
+                    class="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-neutral-200/90 bg-white p-4 pl-5 shadow-2xs transition-[border-color,box-shadow] duration-150 hover:border-neutral-300 hover:shadow-sm dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-700"
+                >
+                    <span class="pointer-events-none absolute inset-y-0 left-0 w-1 ${accentBarClass}" aria-hidden="true"></span>
+
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeClass}">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}" aria-hidden="true"></span>
+                                <span class="truncate">${badgeLabel}</span>
+                            </span>
+                            <div class="flex shrink-0 items-center gap-1.5">
+                                <span data-card-priority-slot>${renderPriorityPillHtml(normalizedPriority)}</span>
+                                <span data-alert-rank class="font-mono text-[11px] font-medium tabular-nums text-neutral-400 dark:text-neutral-500"></span>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 flex items-start gap-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100/90 text-neutral-600 ring-1 ring-inset ring-neutral-200/80 dark:bg-neutral-800 dark:text-neutral-300 dark:ring-neutral-700/70">
+                                ${iconHtml}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <h4 class="truncate text-sm font-semibold leading-snug text-neutral-900 dark:text-neutral-100" title="${safeTitle}">${safeTitle}</h4>
+                                <p class="mt-0.5 truncate text-xs text-neutral-500 dark:text-neutral-400" title="${metaText}">
+                                    <span class="font-mono text-[11px] font-medium text-neutral-600 dark:text-neutral-300">${skuText}</span>${subtitleExtra ? ` <span class="text-neutral-300 dark:text-neutral-600">&middot;</span> ${subtitleExtra}` : ''}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-3.5 rounded-lg bg-neutral-50/90 px-3 py-2.5 ring-1 ring-inset ring-neutral-200/70 dark:bg-neutral-800/50 dark:ring-neutral-800">
+                            <div class="grid grid-cols-2 divide-x divide-neutral-200/80 dark:divide-neutral-700/70">
+                                <div class="min-w-0 pr-2.5">
+                                    <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">${leftMetricLabel}</span>
+                                    <span class="mt-0.5 block truncate text-sm font-bold tabular-nums">${leftMetricValueHtml}</span>
+                                </div>
+                                <div class="min-w-0 pl-2.5">
+                                    <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">${rightMetricLabel}</span>
+                                    <span class="mt-0.5 block truncate text-sm font-bold tabular-nums">${rightMetricValueHtml}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 h-1 w-full overflow-hidden rounded-full bg-neutral-200/80 dark:bg-neutral-700/70" aria-hidden="true">
+                                <div class="h-full rounded-full ${progressColorClass}" style="width: ${progressPercent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-xs dark:border-neutral-800/80">
+                        <span data-alert-order-reason class="min-w-0 truncate text-neutral-500 dark:text-neutral-400">${escapeHtml(defaultMeta)}</span>
+                        <button
+                            type="button"
+                            onclick="window.__openItemManageModal('${escapeHtml(modalKey)}', '${modalType}')"
+                            class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-neutral-200/90 bg-white px-2.5 py-1 text-xs font-semibold text-neutral-700 shadow-2xs transition-colors hover:border-primary-300 hover:bg-primary-50/60 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-primary-700 dark:hover:bg-primary-950/40 dark:hover:text-primary-300"
+                            title="Manage alert details"
+                        >
+                            <span>Manage</span>
+                            <svg class="h-3.5 w-3.5 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-600 dark:group-hover:text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                </article>
+            `;
         }
 
         async function fetchAllInventoryItems() {
@@ -717,6 +1168,7 @@
             const statExpired = document.getElementById('stat-expired');
 
             try {
+                if (status) status.classList.remove('hidden');
                 await fetch('/sanctum/csrf-cookie', {
                     credentials: 'same-origin',
                     headers: {
@@ -787,11 +1239,20 @@
                     'No stocked batches are expired',
                 );
 
-                // Update Stat Cards
-                if (statOutOfStock) statOutOfStock.textContent = outOfStock.length.toLocaleString();
-                if (statLowStock) statLowStock.textContent = lowStockOnly.length.toLocaleString();
-                if (statExpiring) statExpiring.textContent = expiringSoon.length.toLocaleString();
-                if (statExpired) statExpired.textContent = expired.length.toLocaleString();
+                // Update Stat Cards & Quick-Filter Pill Counts
+                updateStatValue(statOutOfStock, outOfStock.length, 'text-rose-600 dark:text-rose-400');
+                updateStatValue(statLowStock, lowStockOnly.length, 'text-amber-600 dark:text-amber-400');
+                updateStatValue(statExpiring, expiringSoon.length, 'text-indigo-600 dark:text-indigo-400');
+                updateStatValue(statExpired, expired.length, 'text-rose-600 dark:text-rose-400');
+
+                const totalAlertCount = allLowOrOut.length + expiringSoon.length + expired.length;
+                updateQueueTabCounts({
+                    all: totalAlertCount,
+                    out_of_stock: outOfStock.length,
+                    low_stock: lowStockOnly.length,
+                    expiring_soon: expiringSoon.length,
+                    expired: expired.length,
+                });
 
                 const categoryFilter = document.getElementById('alerts-category');
                 if (categoryFilter) {
@@ -805,213 +1266,184 @@
                     categories.forEach(category => categoryFilter.add(new Option(category, category)));
                 }
 
-                if (allLowOrOut.length === 0 && expiringSoon.length === 0 && expired.length === 0) {
-                    container.className = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
+                hasLoadedAlerts = true;
+
+                if (totalAlertCount === 0) {
+                    allAlertCardElements = [];
+                    container.className = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
                     container.innerHTML = `
-                        <div data-alert-empty-all class="col-span-full rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center dark:border-neutral-700 dark:bg-neutral-900">
+                        <div data-alert-empty-all class="col-span-full rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-10 text-center dark:border-neutral-700 dark:bg-neutral-900">
                             <img src="{{ asset('img/empty-inventory.png') }}" alt="" aria-hidden="true" loading="lazy" decoding="async" class="mx-auto h-20 w-20 object-contain drop-shadow-sm sm:h-24 sm:w-24" data-empty-artwork="inventory" data-empty-surface-artwork>
-                            <h3 class="text-sm font-semibold text-neutral-800 dark:text-neutral-200">All Stock Levels Optimal</h3>
+                            <h3 class="mt-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200">All Stock Levels Optimal</h3>
                             <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400 max-w-sm mx-auto">No items are below reorder levels, expiring within 90 days, or expired.</p>
                         </div>
                     `;
                 } else {
-                    const cards = [];
-                    const hasLowStock = allLowOrOut.length > 0;
-                    const hasExpiring = expiringSoon.length > 0;
-                    const hasExpired = expired.length > 0;
-                    // 1. Low Stock & Depleted Inventory Card
-                    if (hasLowStock) {
-                        cards.push(`
-                            ${allLowOrOut.map(item => {
-                                        const qty = parseInt(item.quantity_on_hand, 10) || 0;
-                                        const reorder = parseInt(item.reorder_level || item.reorder_point || 0, 10);
-                                        const isOut = qty <= 0;
-                                        const deficit = Math.max(0, reorder - qty);
-                                        const unitText = item.unit ? escapeHtml(item.unit) : 'units';
-                                        const skuText = item.sku ? escapeHtml(item.sku) : 'No SKU';
-                                        const categoryText = item.category?.name ? escapeHtml(item.category.name) : '';
-                                        const searchText = [item.name, item.generic_name, item.sku, item.category?.name].filter(Boolean).join(' ').toLowerCase();
-                                        const badgeClass = isOut 
-                                            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 ring-rose-200 dark:ring-rose-800/60' 
-                                            : 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 ring-amber-200 dark:ring-amber-800/60';
-                                        const dotClass = isOut ? 'bg-rose-500' : 'bg-amber-500';
-                                        const badgeLabel = isOut ? 'OUT OF STOCK' : 'LOW STOCK';
-                                        return `
-                                            <article data-alert-kind="${isOut ? 'out_of_stock' : 'low_stock'}" data-alert-category="${categoryText || 'Uncategorized'}" data-alert-search="${escapeHtml(searchText)}" data-alert-name="${escapeHtml((item.name || '').toLowerCase())}" data-alert-priority="${isOut ? 0 : 3}" data-alert-deficit="${deficit}" data-alert-expiry="" data-alert-fifo="${escapeHtml(item.fifo_date || '')}" class="group flex min-w-0 flex-col justify-between rounded-xl border ${isOut ? 'border-rose-200 bg-rose-50/35 dark:border-rose-900/60 dark:bg-rose-950/15' : 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900'} p-4 shadow-xs transition-[border-color,box-shadow,transform] motion-safe:duration-150 hover:-translate-y-0.5 ${isOut ? 'hover:border-rose-300 dark:hover:border-rose-800' : 'hover:border-amber-300 dark:hover:border-amber-800'} hover:shadow-md">
-                                                <div>
-                                                    <div class="mb-3 flex items-center justify-between gap-2 border-b border-neutral-100 pb-2 text-[10px] dark:border-neutral-800/80">
-                                                        <span class="font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Queue <span data-alert-rank class="tabular-nums text-neutral-900 dark:text-neutral-100"></span></span>
-                                                        <span data-alert-order-reason class="truncate font-medium text-neutral-500 dark:text-neutral-400"></span>
-                                                    </div>
-                                                    <div class="flex items-start justify-between gap-2">
-                                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isOut ? 'bg-rose-50 text-rose-600 ring-rose-100 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-900/70' : 'bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-900/70'} ring-1">
-                                                            ${inventoryItemIcon(item)}
-                                                        </span>
-                                                        <div class="min-w-0 flex-1">
-                                                            <h4 class="line-clamp-2 min-h-8 break-words text-xs font-bold leading-snug text-neutral-900 dark:text-neutral-100" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h4>
-                                                        </div>
-                                                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${badgeClass}">
-                                                            <span class="h-1.5 w-1.5 rounded-full ${dotClass} ${isOut ? 'animate-pulse' : ''}"></span>
-                                                            ${badgeLabel}
-                                                        </span>
-                                                    </div>
-                                                    <p class="mt-2 line-clamp-2 min-h-8 break-words text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400" title="${skuText}${categoryText ? ' · ' + categoryText : ''}">
-                                                        <span class="font-mono">${skuText}</span>${categoryText ? ' · ' + categoryText : ''}
-                                                    </p>
+                    const cardMarkup = [];
 
-                                                    <div class="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
-                                                        <div class="rounded-lg border border-neutral-200/80 bg-white px-2.5 py-2 shadow-2xs dark:border-neutral-700/70 dark:bg-neutral-900">
-                                                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">On Hand</span>
-                                                            <span class="text-lg font-black tabular-nums ${isOut ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}">${escapeHtml(item.quantity_on_hand)} <span class="text-[10px] font-normal text-neutral-400">${unitText}</span></span>
-                                                        </div>
-                                                        <div class="rounded-lg border border-neutral-200/80 bg-white px-2.5 py-2 shadow-2xs dark:border-neutral-700/70 dark:bg-neutral-900">
-                                                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Reorder At</span>
-                                                            <span class="text-lg font-black tabular-nums text-neutral-950 dark:text-white">${reorder} <span class="text-[10px] font-normal text-neutral-400">${unitText}</span></span>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                    // 1. Low Stock & Out-of-Stock Inventory Cards
+                    allLowOrOut.forEach(item => {
+                        const qty = parseInt(item.quantity_on_hand, 10) || 0;
+                        const reorder = parseInt(item.reorder_level || item.reorder_point || 0, 10);
+                        const isOut = qty <= 0;
+                        const deficit = Math.max(0, reorder - qty);
+                        const unitRaw = item.unit ? escapeHtml(item.unit) : 'units';
+                        const skuText = item.sku ? escapeHtml(item.sku) : 'No SKU';
+                        const categoryText = item.category?.name ? escapeHtml(item.category.name) : '';
+                        const searchText = [item.name, item.generic_name, item.sku, item.category?.name].filter(Boolean).join(' ').toLowerCase();
+                        const ratioPercent = isOut
+                            ? 0
+                            : (reorder > 0 ? Math.max(8, Math.min(100, Math.round((qty / reorder) * 100))) : 50);
+                        const shortageText = isOut
+                            ? (deficit > 0 ? `Shortage: ${deficit.toLocaleString()} ${item.unit || 'units'}` : 'No reorder threshold set')
+                            : (deficit > 0 ? `Shortage: ${deficit.toLocaleString()} ${item.unit || 'units'}` : 'At safety threshold');
+                        const defaultMeta = item.depletion_summary
+                            ? `${shortageText} · ${item.depletion_summary}`
+                            : shortageText;
 
-                                                <div class="mt-2.5 pt-2 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-[11px]">
-                                                    <span class="font-medium ${isOut ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400'}">
-                                                        ${isOut ? 'Depleted stock' : (deficit > 0 ? `Deficit: ${deficit} ${unitText}` : 'At threshold')}
-                                                    </span>
-                                                    <button type="button" onclick="window.__openItemManageModal('${escapeHtml(item.id)}', '${isOut ? 'out_of_stock' : 'low_stock'}')" class="font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 hover:underline inline-flex items-center gap-0.5 text-[11px] cursor-pointer" title="Manage alert details">
-                                                        Manage
-                                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                                        </svg>
-                                                    </button>
-                                                </div>
-                                            </article>
-                                        `;
-                            }).join('')}
-                        `);
-                    }
+                        cardMarkup.push(buildAlertCardHtml({
+                            itemId: item.id,
+                            kind: isOut ? 'out_of_stock' : 'low_stock',
+                            category: categoryText,
+                            searchText,
+                            itemName: item.name,
+                            priority: isOut ? 0 : 3,
+                            itemPriorityLevel: item.priority_level || 'medium',
+                            itemPriorityWeight: item.priority_weight ?? 2,
+                            stockoutCount: item.stockout_history_count ?? 0,
+                            lowStockCount: item.low_stock_history_count ?? 0,
+                            consumed90d: item.consumed_units_90d ?? 0,
+                            consumptionEvents90d: item.consumption_events_90d ?? 0,
+                            depletionSummary: item.depletion_summary || '',
+                            deficit,
+                            unitRaw,
+                            expiryDateRaw: item.next_expiry_date || '',
+                            fifoDateRaw: item.fifo_date || '',
+                            defaultMeta,
+                            accentBarClass: isOut ? 'bg-rose-500' : 'bg-amber-500',
+                            badgeClass: isOut
+                                ? 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/60'
+                                : 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60',
+                            dotClass: isOut ? 'bg-rose-500' : 'bg-amber-500',
+                            badgeLabel: isOut ? 'Out of Stock' : 'Low Stock',
+                            iconHtml: inventoryItemIcon(item),
+                            skuText,
+                            subtitleExtra: categoryText,
+                            leftMetricLabel: 'On Hand',
+                            leftMetricValueHtml: `<span class="${isOut ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-900 dark:text-neutral-100'}">${qty.toLocaleString()}</span> <span class="text-xs font-normal text-neutral-500 dark:text-neutral-400">${unitRaw}</span>`,
+                            rightMetricLabel: 'Reorder Point',
+                            rightMetricValueHtml: `<span class="text-neutral-900 dark:text-neutral-100">${reorder.toLocaleString()}</span> <span class="text-xs font-normal text-neutral-500 dark:text-neutral-400">${unitRaw}</span>`,
+                            progressColorClass: isOut ? 'bg-rose-500' : 'bg-amber-500',
+                            progressPercent: ratioPercent,
+                            modalKey: String(item.id),
+                            modalType: isOut ? 'out_of_stock' : 'low_stock',
+                        }));
+                    });
 
-                    // 2. Active Expiring Inventory Card
-                    if (hasExpiring) {
-                        cards.push(`
-                            ${expiringSoon.map(item => {
-                                        const unitText = item.unit ? escapeHtml(item.unit) : 'units';
-                                        const skuText = item.sku ? escapeHtml(item.sku) : 'No SKU';
-                                        const categoryText = item.category?.name ? escapeHtml(item.category.name) : '';
-                                        const searchText = [item.name, item.generic_name, item.sku, item.category?.name, item.batch_number].filter(Boolean).join(' ').toLowerCase();
-                                        const daysLeft = item.days_remaining;
-                                        const daysLabel = item.expiry_status_label || 'Expiring Soon';
-                                        const isCritical = item.expiry_status === 'critical';
+                    // 2. Expiring Soon Batch Cards (1–90 days)
+                    expiringSoon.forEach(item => {
+                        const qty = parseInt(item.quantity_on_hand, 10) || 0;
+                        const unitRaw = item.unit ? escapeHtml(item.unit) : 'units';
+                        const skuText = item.sku ? escapeHtml(item.sku) : 'No SKU';
+                        const categoryText = item.category?.name ? escapeHtml(item.category.name) : '';
+                        const batchLabel = item.batch_number || 'Default';
+                        const searchText = [item.name, item.generic_name, item.sku, item.category?.name, item.batch_number].filter(Boolean).join(' ').toLowerCase();
+                        const daysLeft = Number(item.days_remaining ?? 0);
+                        const isCritical = item.expiry_status === 'critical';
+                        const formattedExpiry = formatQueueDate(item.expiry_date) || item.expiry_date || 'N/A';
+                        const shelfLifePercent = Math.max(8, Math.min(100, Math.round((daysLeft / 90) * 100)));
+                        const baseLotMeta = `Lot ${batchLabel}${categoryText ? ' · ' + (item.category?.name || '') : ''}`;
 
-                                        return `
-                                            <article data-alert-kind="expiring_soon" data-alert-category="${categoryText || 'Uncategorized'}" data-alert-search="${escapeHtml(searchText)}" data-alert-name="${escapeHtml((item.name || '').toLowerCase())}" data-alert-priority="${isCritical ? 2 : 4}" data-alert-deficit="0" data-alert-expiry="${escapeHtml(item.expiry_date || '')}" data-alert-fifo="${escapeHtml(item.fifo_date || '')}" class="group flex min-w-0 flex-col justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-xs transition-[border-color,box-shadow,transform] motion-safe:duration-150 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-indigo-800">
-                                                <div>
-                                                    <div class="mb-3 flex items-center justify-between gap-2 border-b border-neutral-100 pb-2 text-[10px] dark:border-neutral-800/80">
-                                                        <span class="font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Queue <span data-alert-rank class="tabular-nums text-neutral-900 dark:text-neutral-100"></span></span>
-                                                        <span data-alert-order-reason class="truncate font-medium text-neutral-500 dark:text-neutral-400"></span>
-                                                    </div>
-                                                    <div class="flex items-start justify-between gap-2">
-                                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isCritical ? 'bg-rose-50 text-rose-600 ring-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:ring-rose-900/60' : 'bg-indigo-50 text-indigo-600 ring-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:ring-indigo-900/60'} ring-1">
-                                                            ${inventoryItemIcon(item)}
-                                                        </span>
-                                                        <div class="min-w-0 flex-1">
-                                                            <h4 class="line-clamp-2 min-h-8 break-words text-xs font-bold leading-snug text-neutral-900 dark:text-neutral-100" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h4>
-                                                        </div>
-                                                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${isCritical ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 ring-rose-200 dark:ring-rose-800/60' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 ring-indigo-200 dark:ring-indigo-800/60'}">
-                                                            <span class="h-1.5 w-1.5 rounded-full ${isCritical ? 'bg-rose-500 animate-pulse' : 'bg-indigo-500'}"></span>
-                                                            ${escapeHtml(daysLabel)} · ${daysLeft}d
-                                                        </span>
-                                                    </div>
-                                                    <p class="mt-2 line-clamp-2 min-h-8 break-words text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400" title="${skuText}${categoryText ? ' · ' + categoryText : ''}">
-                                                        <span class="font-mono">${skuText}</span>${categoryText ? ' · ' + categoryText : ''}
-                                                    </p>
+                        cardMarkup.push(buildAlertCardHtml({
+                            itemId: item.id,
+                            kind: 'expiring_soon',
+                            category: categoryText,
+                            searchText,
+                            itemName: item.name,
+                            priority: isCritical ? 2 : 4,
+                            itemPriorityLevel: item.priority_level || 'medium',
+                            itemPriorityWeight: item.priority_weight ?? 2,
+                            stockoutCount: item.stockout_history_count ?? 0,
+                            lowStockCount: item.low_stock_history_count ?? 0,
+                            consumed90d: item.consumed_units_90d ?? 0,
+                            consumptionEvents90d: item.consumption_events_90d ?? 0,
+                            depletionSummary: item.depletion_summary || '',
+                            deficit: 0,
+                            unitRaw,
+                            expiryDateRaw: item.expiry_date || '',
+                            fifoDateRaw: item.fifo_date || '',
+                            defaultMeta: item.depletion_summary ? `${baseLotMeta} · ${item.depletion_summary}` : baseLotMeta,
+                            accentBarClass: isCritical ? 'bg-rose-500' : 'bg-indigo-500',
+                            badgeClass: isCritical
+                                ? 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/60'
+                                : 'bg-indigo-50 text-indigo-700 ring-indigo-600/20 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800/60',
+                            dotClass: isCritical ? 'bg-rose-500' : 'bg-indigo-500',
+                            badgeLabel: `${isCritical ? 'Critical Expiry' : 'Expiring Soon'} · ${daysLeft}d`,
+                            iconHtml: inventoryItemIcon(item),
+                            skuText,
+                            subtitleExtra: `Lot ${escapeHtml(batchLabel)}`,
+                            leftMetricLabel: 'Batch Stock',
+                            leftMetricValueHtml: `<span class="text-neutral-900 dark:text-neutral-100">${qty.toLocaleString()}</span> <span class="text-xs font-normal text-neutral-500 dark:text-neutral-400">${unitRaw}</span>`,
+                            rightMetricLabel: 'Expiry Date',
+                            rightMetricValueHtml: `<span class="${isCritical ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-900 dark:text-neutral-100'}">${escapeHtml(formattedExpiry)}</span>`,
+                            progressColorClass: isCritical ? 'bg-rose-500' : 'bg-indigo-500',
+                            progressPercent: shelfLifePercent,
+                            modalKey: String(item._alert_key),
+                            modalType: 'near_expiry',
+                        }));
+                    });
 
-                                                    <div class="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
-                                                        <div class="rounded-lg border border-neutral-100 bg-neutral-50/70 px-2 py-2.5 shadow-xs dark:border-neutral-800 dark:bg-neutral-950/40">
-                                                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">On Hand</span>
-                                                            <span class="text-lg font-black tabular-nums text-neutral-900 dark:text-neutral-100">${escapeHtml(item.quantity_on_hand)} <span class="text-[10px] font-normal text-neutral-400">${unitText}</span></span>
-                                                        </div>
-                                                        <div class="rounded-lg border border-neutral-100 bg-neutral-50/70 px-2 py-2.5 shadow-xs dark:border-neutral-800 dark:bg-neutral-950/40">
-                                                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Expiry Date</span>
-                                                            <span class="text-sm font-bold tabular-nums text-indigo-600 dark:text-indigo-400">${escapeHtml(item.expiry_date || 'N/A')}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                    // 3. Expired Batch Cards (0 days or past due)
+                    expired.forEach(item => {
+                        const qty = parseInt(item.quantity_on_hand, 10) || 0;
+                        const unitRaw = item.unit ? escapeHtml(item.unit) : 'units';
+                        const skuText = item.sku ? escapeHtml(item.sku) : 'No SKU';
+                        const categoryText = item.category?.name ? escapeHtml(item.category.name) : '';
+                        const batchLabel = item.batch_number || 'Default';
+                        const searchText = [item.name, item.generic_name, item.sku, item.category?.name, item.batch_number].filter(Boolean).join(' ').toLowerCase();
+                        const elapsedLabel = item.days_remaining === 0 ? 'Expired today' : `${Math.abs(item.days_remaining)}d overdue`;
+                        const formattedExpiry = formatQueueDate(item.expiry_date) || item.expiry_date || 'N/A';
 
-                                                <div class="mt-2.5 pt-2 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-[11px]">
-                                                    <span class="font-medium text-neutral-500 dark:text-neutral-400 truncate">
-                                                        Batch: <strong class="text-neutral-700 dark:text-neutral-300">${escapeHtml(item.batch_number || 'Default')}</strong>
-                                                    </span>
-                                                    <button type="button" onclick="window.__openItemManageModal('${escapeHtml(item._alert_key)}', 'near_expiry')" class="font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 hover:underline inline-flex items-center gap-0.5 text-[11px] cursor-pointer" title="Manage alert details">
-                                                        Manage
-                                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                                        </svg>
-                                                    </button>
-                                                </div>
-                                            </article>
-                                        `;
-                            }).join('')}
-                        `);
-                    }
+                        cardMarkup.push(buildAlertCardHtml({
+                            itemId: item.id,
+                            kind: 'expired',
+                            category: categoryText,
+                            searchText,
+                            itemName: item.name,
+                            priority: 1,
+                            itemPriorityLevel: item.priority_level || 'medium',
+                            itemPriorityWeight: item.priority_weight ?? 2,
+                            stockoutCount: item.stockout_history_count ?? 0,
+                            lowStockCount: item.low_stock_history_count ?? 0,
+                            consumed90d: item.consumed_units_90d ?? 0,
+                            consumptionEvents90d: item.consumption_events_90d ?? 0,
+                            depletionSummary: item.depletion_summary || '',
+                            deficit: 0,
+                            unitRaw,
+                            expiryDateRaw: item.expiry_date || '',
+                            fifoDateRaw: item.fifo_date || '',
+                            defaultMeta: `Lot ${batchLabel} · ${elapsedLabel}`,
+                            accentBarClass: 'bg-rose-600',
+                            badgeClass: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800/60',
+                            dotClass: 'bg-rose-600',
+                            badgeLabel: `Expired · ${elapsedLabel}`,
+                            iconHtml: inventoryItemIcon(item),
+                            skuText,
+                            subtitleExtra: `Lot ${escapeHtml(batchLabel)}`,
+                            leftMetricLabel: 'Batch Stock',
+                            leftMetricValueHtml: `<span class="text-rose-600 dark:text-rose-400">${qty.toLocaleString()}</span> <span class="text-xs font-normal text-neutral-500 dark:text-neutral-400">${unitRaw}</span>`,
+                            rightMetricLabel: 'Expired On',
+                            rightMetricValueHtml: `<span class="text-rose-600 dark:text-rose-400">${escapeHtml(formattedExpiry)}</span>`,
+                            progressColorClass: 'bg-rose-600',
+                            progressPercent: 100,
+                            modalKey: String(item._alert_key),
+                            modalType: 'near_expiry',
+                        }));
+                    });
 
-                    // 3. Expired Inventory Card
-                    if (hasExpired) {
-                        cards.push(`
-                            ${expired.map(item => {
-                                        const unitText = item.unit ? escapeHtml(item.unit) : 'units';
-                                        const skuText = item.sku ? escapeHtml(item.sku) : 'No SKU';
-                                        const categoryText = item.category?.name ? escapeHtml(item.category.name) : '';
-                                        const searchText = [item.name, item.generic_name, item.sku, item.category?.name, item.batch_number].filter(Boolean).join(' ').toLowerCase();
-                                        const elapsedLabel = item.days_remaining === 0 ? 'Expired today' : `${Math.abs(item.days_remaining)}d overdue`;
-
-                                        return `
-                                            <article data-alert-kind="expired" data-alert-category="${categoryText || 'Uncategorized'}" data-alert-search="${escapeHtml(searchText)}" data-alert-name="${escapeHtml((item.name || '').toLowerCase())}" data-alert-priority="1" data-alert-deficit="0" data-alert-expiry="${escapeHtml(item.expiry_date || '')}" data-alert-fifo="${escapeHtml(item.fifo_date || '')}" class="group flex min-w-0 flex-col justify-between rounded-xl border border-rose-200 bg-rose-50/35 p-4 shadow-xs transition-[border-color,box-shadow,transform] motion-safe:duration-150 hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md dark:border-rose-900/60 dark:bg-rose-950/15 dark:hover:border-rose-800">
-                                                <div>
-                                                    <div class="mb-3 flex items-center justify-between gap-2 border-b border-rose-100 pb-2 text-[10px] dark:border-rose-900/40">
-                                                        <span class="font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">Queue <span data-alert-rank class="tabular-nums"></span></span>
-                                                        <span data-alert-order-reason class="truncate font-medium text-rose-600 dark:text-rose-400"></span>
-                                                    </div>
-                                                    <div class="flex items-start justify-between gap-2">
-                                                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 dark:bg-rose-950/40 dark:text-rose-400 dark:ring-rose-900/60">
-                                                            ${inventoryItemIcon(item)}
-                                                        </span>
-                                                        <div class="min-w-0 flex-1">
-                                                            <h4 class="line-clamp-2 min-h-8 break-words text-xs font-bold leading-snug text-neutral-900 dark:text-neutral-100" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h4>
-                                                        </div>
-                                                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ring-rose-200 dark:ring-rose-800/60">
-                                                            <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
-                                                            EXPIRED
-                                                        </span>
-                                                    </div>
-                                                    <p class="mt-2 line-clamp-2 min-h-8 break-words text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400" title="${skuText} · Batch ${escapeHtml(item.batch_number || 'Default')}">
-                                                        <span class="font-mono">${skuText}</span> · Batch ${escapeHtml(item.batch_number || 'Default')}
-                                                    </p>
-                                                    <div class="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
-                                                        <div class="rounded-lg border border-rose-100 bg-white/80 px-2 py-2.5 shadow-xs dark:border-rose-900/40 dark:bg-neutral-950/40">
-                                                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">On Hand</span>
-                                                            <span class="text-lg font-black tabular-nums text-rose-600 dark:text-rose-400">${escapeHtml(item.quantity_on_hand)} <span class="text-[10px] font-normal text-neutral-400">${unitText}</span></span>
-                                                        </div>
-                                                        <div class="rounded-lg border border-rose-100 bg-white/80 px-2 py-2.5 shadow-xs dark:border-rose-900/40 dark:bg-neutral-950/40">
-                                                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Expiry Date</span>
-                                                            <span class="text-sm font-bold tabular-nums text-rose-600 dark:text-rose-400">${escapeHtml(item.expiry_date || 'N/A')}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="mt-2.5 pt-2 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-[11px]">
-                                                    <span class="font-semibold text-rose-600 dark:text-rose-400">${elapsedLabel}</span>
-                                                    <button type="button" onclick="window.__openItemManageModal('${escapeHtml(item._alert_key)}', 'near_expiry')" class="inline-flex cursor-pointer items-center gap-0.5 font-semibold text-primary-600 hover:text-primary-700 hover:underline dark:text-primary-400 dark:hover:text-primary-300" title="Manage alert details">
-                                                        Manage
-                                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                                                        </svg>
-                                                    </button>
-                                                </div>
-                                            </article>
-                                        `;
-                            }).join('')}
-                        `);
-                    }
-
-                    container.className = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5';
-                    container.innerHTML = cards.join('');
+                    const parserTemplate = document.createElement('template');
+                    parserTemplate.innerHTML = cardMarkup.join('');
+                    allAlertCardElements = Array.from(parserTemplate.content.querySelectorAll('[data-alert-kind]'));
                 }
 
                 applyAlertFilter();
@@ -1031,13 +1463,21 @@
                 }
             } catch (error) {
                 console.error(error);
-                if (statOutOfStock) statOutOfStock.textContent = '0';
-                if (statLowStock) statLowStock.textContent = '0';
-                if (statExpiring) statExpiring.textContent = '0';
-                if (statExpired) statExpired.textContent = '0';
+                updateStatValue(statOutOfStock, 0, 'text-rose-600 dark:text-rose-400');
+                updateStatValue(statLowStock, 0, 'text-amber-600 dark:text-amber-400');
+                updateStatValue(statExpiring, 0, 'text-indigo-600 dark:text-indigo-400');
+                updateStatValue(statExpired, 0, 'text-rose-600 dark:text-rose-400');
 
                 container.className = 'w-full';
-                container.innerHTML = `<div class="rounded-xl border border-dashed border-rose-300 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20 p-6 text-xs text-rose-700 dark:text-rose-300 text-center">Unable to load active stock alerts from API. Please refresh the page.</div>`;
+                container.innerHTML = `
+                    <div class="rounded-xl border border-dashed border-rose-300 bg-white px-6 py-8 text-center dark:border-rose-800/80 dark:bg-neutral-900">
+                        <p class="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Unable to load active stock alerts</p>
+                        <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">The inventory surveillance endpoint did not respond in time.</p>
+                        <button type="button" onclick="loadAlertsFromApi()" class="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 shadow-2xs transition hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700">
+                            Retry loading alerts
+                        </button>
+                    </div>
+                `;
                 if (status) {
                     status.classList.add('hidden');
                 }
@@ -1049,6 +1489,7 @@
                 open: false,
                 item: null,
                 alertType: 'out_of_stock',
+                updatingPriority: false,
 
                 openModal(itemData, type) {
                     this.item = itemData;
@@ -1057,6 +1498,70 @@
                 },
                 closeModal() {
                     this.open = false;
+                },
+                async setItemPriority(newLevel) {
+                    if (!this.item?.id || this.updatingPriority || (this.item.priority_level || 'medium') === newLevel) {
+                        return;
+                    }
+
+                    this.updatingPriority = true;
+                    try {
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
+                        const response = await fetch(`/inventory/items/${encodeURIComponent(this.item.id)}/priority`, {
+                            method: 'PATCH',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify({ priority_level: newLevel }),
+                        });
+
+                        const payload = await response.json();
+                        if (!response.ok) {
+                            throw new Error(payload?.message || 'Unable to update item priority.');
+                        }
+
+                        const updated = payload.item || {};
+                        const resolvedLevel = updated.priority_level || newLevel;
+                        const resolvedLabel = updated.priority_label || (resolvedLevel.charAt(0).toUpperCase() + resolvedLevel.slice(1));
+                        const resolvedWeight = updated.priority_weight ?? (resolvedLevel === 'high' ? 3 : (resolvedLevel === 'low' ? 1 : 2));
+
+                        this.item.priority_level = resolvedLevel;
+                        this.item.priority_label = resolvedLabel;
+                        this.item.priority_weight = resolvedWeight;
+
+                        if (window.__cachedAlertItems) {
+                            window.__cachedAlertItems.forEach((cached, key) => {
+                                if (String(cached.id) === String(this.item.id)) {
+                                    cached.priority_level = resolvedLevel;
+                                    cached.priority_label = resolvedLabel;
+                                    cached.priority_weight = resolvedWeight;
+                                }
+                            });
+                        }
+
+                        allAlertCardElements.forEach(card => {
+                            if (card.dataset.alertItemId === String(this.item.id)) {
+                                card.dataset.alertItemPriority = resolvedLevel;
+                                card.dataset.alertItemPriorityWeight = String(resolvedWeight);
+                                const slot = card.querySelector('[data-card-priority-slot]');
+                                if (slot) slot.innerHTML = renderPriorityPillHtml(resolvedLevel);
+                            }
+                        });
+
+                        applyAlertFilter();
+                        window.dispatchEvent(new CustomEvent('toast', {
+                            detail: { type: 'success', title: 'Success', message: payload.message || 'Item priority updated.' },
+                        }));
+                    } catch (error) {
+                        window.dispatchEvent(new CustomEvent('toast', {
+                            detail: { type: 'error', title: 'Error', message: error.message || 'Unable to update item priority.' },
+                        }));
+                    } finally {
+                        this.updatingPriority = false;
+                    }
                 },
                 get isOut() {
                     return !this.item || parseInt(this.item.quantity_on_hand || 0, 10) <= 0;

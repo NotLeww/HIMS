@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Inventory;
 
 use App\Enums\AuditAction;
+use App\Enums\ItemPriority;
 use App\Enums\MovementType;
 use App\Enums\Permission;
 use App\Enums\UnitOfMeasure;
@@ -15,6 +16,7 @@ use App\Models\Supplier;
 use App\Rules\ProcurementEligibleSupplier;
 use App\Services\AuditLogger;
 use App\Services\InventoryAutomationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -44,7 +46,7 @@ class InventoryItemController extends Controller implements HasMiddleware
         return [
             'auth:web,admin,super_admin',
             new Middleware('can:'.Permission::ViewInventory->value, only: ['index']),
-            new Middleware('can:'.Permission::ManageItems->value, only: ['store']),
+            new Middleware('can:'.Permission::ManageItems->value, only: ['store', 'updatePriority']),
         ];
     }
 
@@ -64,26 +66,65 @@ class InventoryItemController extends Controller implements HasMiddleware
             'low_stock' => 'Low Stock',
             'out_of_stock' => 'Out Of Stock',
         ];
+        $priorityOptions = ItemPriority::options();
+        $priorityFilters = ItemPriority::filterOptions();
+        $selectedPriority = array_key_exists((string) $request->query('priority'), $priorityFilters)
+            ? (string) $request->query('priority')
+            : null;
+        $expiryFilters = [
+            'has_expiry' => 'All with Expiry (Nearest → Furthest)',
+            'expired' => 'Expired Batches (≤ 0 days)',
+            'critical_30' => 'Critical Expiry (1–30 days)',
+            'expiring_90' => 'Expiring Soon (1–90 days)',
+            'valid_over_90' => 'Long Shelf Life (> 90 days)',
+        ];
+        $selectedExpiry = array_key_exists((string) $request->query('expiry'), $expiryFilters)
+            ? (string) $request->query('expiry')
+            : null;
         $rotationModes = [
-            'fefo' => 'FEFO — Earliest expiry first',
+            'restock_priority' => 'Restock Priority — High prio & frequent stockouts',
+            'fefo' => 'Expiration — Nearest to furthest (FEFO)',
+            'expiry_desc' => 'Expiration — Furthest to nearest',
             'fifo' => 'FIFO — Oldest receipt first',
         ];
         $rotationMode = array_key_exists((string) $request->query('rotation'), $rotationModes)
             ? (string) $request->query('rotation')
             : null;
 
+        $applyExpiryWindowToBatch = function ($batch) use ($selectedExpiry): void {
+            match ($selectedExpiry) {
+                'expired' => $batch->whereDate('expiry_date', '<=', today()),
+                'critical_30' => $batch->whereDate('expiry_date', '>', today())
+                    ->whereDate('expiry_date', '<=', today()->addDays(ItemBatch::CRITICAL_EXPIRY_DAYS)),
+                'expiring_90' => $batch->whereDate('expiry_date', '>', today())
+                    ->whereDate('expiry_date', '<=', today()->addDays(ItemBatch::EXPIRING_SOON_DAYS)),
+                'valid_over_90' => $batch->whereDate('expiry_date', '>', today()->addDays(ItemBatch::EXPIRING_SOON_DAYS)),
+                default => null,
+            };
+        };
+
+        $effectiveOrder = $rotationMode ?? match (true) {
+            $selectedExpiry !== null => 'fefo',
+            $selectedPriority !== null => 'restock_priority',
+            default => null,
+        };
+
         $items = InventoryItem::query()
             ->where('status', '!=', 'archived')
+            ->withDepletionMetrics()
             ->with(array_filter([
                 $canViewSuppliers ? 'supplier' : null,
                 'category',
                 'defaultLocation',
             ]))
             ->withMin([
-                'batches as next_expiry_date' => fn ($batch) => $batch
-                    ->active()
-                    ->whereNotNull('expiry_date')
-                    ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0)),
+                'batches as next_expiry_date' => function ($batch) use ($applyExpiryWindowToBatch): void {
+                    $batch
+                        ->active()
+                        ->whereNotNull('expiry_date')
+                        ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0));
+                    $applyExpiryWindowToBatch($batch);
+                },
             ], 'expiry_date')
             ->addSelect([
                 'oldest_stock_received_at' => ItemBatch::query()
@@ -106,6 +147,14 @@ class InventoryItemController extends Controller implements HasMiddleware
                 in_array($request->query('status'), array_keys($stockStatuses), true),
                 fn ($query) => $query->stockStatus($request->query('status')),
             )
+            ->when(
+                $selectedPriority !== null,
+                fn ($query) => $query->where('priority_level', $selectedPriority),
+            )
+            ->when(
+                $selectedExpiry !== null,
+                fn ($query) => $query->expiryWindow($selectedExpiry),
+            )
             ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
             ->when($request->filled('location_id'), function ($query) use ($request): void {
                 $locationId = $request->integer('location_id');
@@ -115,16 +164,27 @@ class InventoryItemController extends Controller implements HasMiddleware
                 });
             })
             ->when(
-                $rotationMode === 'fefo',
-                fn ($query) => $query
-                    ->orderByRaw('next_expiry_date IS NULL')
-                    ->orderBy('next_expiry_date'),
+                $effectiveOrder === 'restock_priority',
+                fn ($query) => $query->orderByRestockPriority(),
             )
             ->when(
-                $rotationMode === 'fifo',
+                $effectiveOrder === 'fefo',
                 fn ($query) => $query
-                    ->orderByRaw('oldest_stock_received_at IS NULL')
-                    ->orderBy('oldest_stock_received_at'),
+                    ->orderByRaw('CASE WHEN next_expiry_date IS NULL THEN 1 ELSE 0 END ASC')
+                    ->orderBy('next_expiry_date', 'asc')
+                    ->orderByRaw("CASE priority_level WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 ELSE 2 END DESC"),
+            )
+            ->when(
+                $effectiveOrder === 'expiry_desc',
+                fn ($query) => $query
+                    ->orderByRaw('CASE WHEN next_expiry_date IS NULL THEN 1 ELSE 0 END ASC')
+                    ->orderBy('next_expiry_date', 'desc'),
+            )
+            ->when(
+                $effectiveOrder === 'fifo',
+                fn ($query) => $query
+                    ->orderByRaw('CASE WHEN oldest_stock_received_at IS NULL THEN 1 ELSE 0 END ASC')
+                    ->orderBy('oldest_stock_received_at', 'asc'),
             )
             ->latest('id')
             ->paginate(20)
@@ -185,14 +245,19 @@ class InventoryItemController extends Controller implements HasMiddleware
         return view('inventory.items.index', [
             'categories' => $categories,
             'eligibleSuppliers' => $eligibleSuppliers,
+            'expiryFilters' => $expiryFilters,
             'filterLocations' => $filterLocations,
             'filters' => [
                 ...$request->only(['search', 'status', 'category_id', 'location_id']),
+                'priority' => $selectedPriority,
+                'expiry' => $selectedExpiry,
                 'rotation' => $rotationMode,
             ],
             'items' => $items,
             'locationOptions' => $locationOptions,
             'locations' => $locations,
+            'priorityFilters' => $priorityFilters,
+            'priorityOptions' => $priorityOptions,
             'rotationModes' => $rotationModes,
             'stockStatuses' => $stockStatuses,
             'unavailableSuppliers' => $unavailableSuppliers,
@@ -214,6 +279,7 @@ class InventoryItemController extends Controller implements HasMiddleware
             'is_expiry_tracked' => ['sometimes', 'boolean'],
             'storage_classification' => ['nullable', Rule::in(['general', 'medical_supply', 'pharmaceutical', 'sterile', 'cold_chain', 'hazardous', 'flammable', 'controlled'])],
             'temperature_classification' => ['nullable', Rule::in(['ambient', 'controlled_room', 'refrigerated', 'frozen', 'deep_frozen'])],
+            'priority_level' => ['nullable', Rule::enum(ItemPriority::class)],
             'pick_face_minimum' => ['nullable', 'integer', 'min:0'],
             'pick_face_maximum' => ['nullable', 'integer', 'min:0', 'gte:pick_face_minimum'],
             'initial_quantity' => ['nullable', 'integer', 'min:0'],
@@ -261,6 +327,7 @@ class InventoryItemController extends Controller implements HasMiddleware
             $initialQuantity = (int) ($validated['initial_quantity'] ?? 0);
             $item = InventoryItem::create([
                 ...Arr::except($validated, ['initial_quantity', 'batch_number', 'expiry_date']),
+                'priority_level' => $validated['priority_level'] ?? ItemPriority::Medium->value,
                 'is_batch_tracked' => $request->boolean('is_batch_tracked'),
                 'is_serial_tracked' => $request->boolean('is_serial_tracked'),
                 'is_expiry_tracked' => $request->boolean('is_expiry_tracked'),
@@ -302,7 +369,7 @@ class InventoryItemController extends Controller implements HasMiddleware
                 $item,
                 $item->sku,
                 newValues: Arr::only($item->getAttributes(), [
-                    'sku', 'barcode_value', 'gtin', 'name', 'category_id', 'unit',
+                    'sku', 'barcode_value', 'gtin', 'name', 'category_id', 'unit', 'priority_level',
                     'is_batch_tracked', 'is_serial_tracked', 'is_expiry_tracked',
                     'unit_cost', 'reorder_level', 'status', 'supplier_id',
                     'default_location_id', 'quantity_on_hand',
@@ -311,5 +378,60 @@ class InventoryItemController extends Controller implements HasMiddleware
         });
 
         return redirect()->route('inventory.items')->with('success', 'Inventory item created successfully.');
+    }
+
+    public function updatePriority(Request $request, InventoryItem $item): RedirectResponse|JsonResponse
+    {
+        if ($item->isArchived()) {
+            throw ValidationException::withMessages([
+                'priority_level' => 'Archived inventory items cannot be modified.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'priority_level' => ['required', Rule::enum(ItemPriority::class)],
+        ]);
+
+        $newPriority = ItemPriority::from($validated['priority_level']);
+
+        DB::transaction(function () use ($request, $item, $newPriority): void {
+            $lockedItem = InventoryItem::lockForUpdate()->findOrFail($item->id);
+            $oldPriority = $lockedItem->effectivePriority();
+
+            if ($oldPriority === $newPriority && $lockedItem->getRawOriginal('priority_level') === $newPriority->value) {
+                return;
+            }
+
+            $lockedItem->update([
+                'priority_level' => $newPriority->value,
+            ]);
+
+            $this->audit->log(
+                AuditAction::UpdatedInventoryItem,
+                $request->user(),
+                "Updated restock priority of {$lockedItem->name} to {$newPriority->shortLabel()}.",
+                $lockedItem,
+                $lockedItem->sku,
+                oldValues: ['priority_level' => $oldPriority->value],
+                newValues: ['priority_level' => $newPriority->value],
+            );
+        });
+
+        $item->refresh();
+        $resolvedPriority = $item->effectivePriority();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => "Updated {$item->name} to {$resolvedPriority->label()}.",
+                'item' => [
+                    'id' => $item->id,
+                    'priority_level' => $resolvedPriority->value,
+                    'priority_label' => $resolvedPriority->shortLabel(),
+                    'priority_weight' => $resolvedPriority->weight(),
+                ],
+            ]);
+        }
+
+        return back()->with('success', "Updated {$item->name} to {$resolvedPriority->label()}.");
     }
 }

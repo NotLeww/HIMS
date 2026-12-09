@@ -130,6 +130,7 @@ Route::middleware(['auth:web,admin,super_admin', 'verified', 'internal-user'])->
     Route::patch('/inventory/suppliers/{supplier}/contracts/{contract}', [SupplierController::class, 'updateContract'])->name('inventory.suppliers.contracts.update');
     Route::get('/inventory/items', [InventoryItemController::class, 'index'])->name('inventory.items');
     Route::post('/inventory/items', [InventoryItemController::class, 'store'])->name('inventory.items.store');
+    Route::patch('/inventory/items/{item}/priority', [InventoryItemController::class, 'updatePriority'])->name('inventory.items.priority');
     Route::post('/inventory/items/{item}/archive', [ArchiveController::class, 'archiveItem'])->name('inventory.items.archive');
     Route::post('/inventory/items/{item}/unarchive', [ArchiveController::class, 'unarchiveItem'])->name('inventory.items.unarchive');
     Route::get('/inventory/storage-locations', [StorageLocationController::class, 'index'])->name('inventory.storage-locations');

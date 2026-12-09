@@ -616,8 +616,28 @@
                             @enderror
                         </div>
 
-                        {{-- Pick-face Minimum (6 cols) --}}
-                        <div class="col-span-12 sm:col-span-6">
+                        {{-- Restock Priority (4 cols) --}}
+                        <div class="col-span-12 sm:col-span-4">
+                            <label for="field-priority_level" class="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                                Restock priority
+                            </label>
+                            <select name="priority_level"
+                                    id="field-priority_level"
+                                    class="block w-full h-8.5 rounded-lg border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs text-xs font-medium py-1 pl-2.5 pr-8 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 {{ $errors->has('priority_level') ? 'border-rose-500 ring-1 ring-rose-500' : '' }}">
+                                @foreach (($priorityOptions ?? \App\Enums\ItemPriority::options()) as $priorityValue => $priorityLabel)
+                                    <option value="{{ $priorityValue }}" @selected(old('priority_level', 'medium') === $priorityValue)>
+                                        {{ $priorityLabel }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="mt-0.5 text-[10px] text-neutral-400">High priority items are replenished first.</p>
+                            @error('priority_level')
+                                <p class="mt-0.5 text-[11px] text-rose-600 font-medium">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        {{-- Pick-face Minimum (4 cols) --}}
+                        <div class="col-span-12 sm:col-span-4">
                             <label for="field-pick_face_minimum" class="block text-[11px] font-semibold text-neutral-700 mb-1">
                                 Pick-face minimum
                             </label>
@@ -635,8 +655,8 @@
                             @enderror
                         </div>
 
-                        {{-- Pick-face Maximum (6 cols) --}}
-                        <div class="col-span-12 sm:col-span-6">
+                        {{-- Pick-face Maximum (4 cols) --}}
+                        <div class="col-span-12 sm:col-span-4">
                             <label for="field-pick_face_maximum" class="block text-[11px] font-semibold text-neutral-700 mb-1">
                                 Pick-face maximum
                             </label>

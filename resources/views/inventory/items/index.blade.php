@@ -2,7 +2,7 @@
     $activeFilterCount = collect($filters)->filter(fn ($value) => filled($value))->count();
     $canViewFinancialData = auth()->user()->can(\App\Enums\Permission::ViewProcurementSensitiveData->value);
     $canViewSuppliers = auth()->user()->can(\App\Enums\Permission::ViewSuppliers->value);
-    $tableColumnCount = 7 + ($canViewFinancialData ? 1 : 0) + ($canViewSuppliers ? 1 : 0);
+    $tableColumnCount = 8 + ($canViewFinancialData ? 1 : 0) + ($canViewSuppliers ? 1 : 0);
 @endphp
 
 <x-app-layout full-width>
@@ -83,7 +83,25 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="w-full sm:w-52 lg:w-60 shrink-0">
+                    <div class="w-full sm:w-48 lg:w-52 shrink-0">
+                        <label class="sr-only" for="item-priority">Restock priority</label>
+                        <select id="item-priority" name="priority" class="block w-full rounded-lg border border-neutral-300 bg-white py-2 pl-3 pr-8 text-xs text-neutral-900 shadow-2xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
+                            <option value="">All priorities</option>
+                            @foreach (($priorityFilters ?? \App\Enums\ItemPriority::filterOptions()) as $value => $label)
+                                <option value="{{ $value }}" @selected(($filters['priority'] ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="w-full sm:w-56 lg:w-60 shrink-0">
+                        <label class="sr-only" for="item-expiry">Expiration date filter</label>
+                        <select id="item-expiry" name="expiry" class="block w-full rounded-lg border border-neutral-300 bg-white py-2 pl-3 pr-8 text-xs text-neutral-900 shadow-2xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
+                            <option value="">All expiration dates</option>
+                            @foreach (($expiryFilters ?? []) as $value => $label)
+                                <option value="{{ $value }}" @selected(($filters['expiry'] ?? '') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="w-full sm:w-52 lg:w-56 shrink-0">
                         <label class="sr-only" for="item-location">Storage location</label>
                         <select id="item-location" name="location_id" class="block w-full rounded-lg border border-neutral-300 bg-white py-2 pl-3 pr-8 text-xs text-neutral-900 shadow-2xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
                             <option value="">All storage locations</option>
@@ -94,8 +112,8 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="w-full sm:w-56 shrink-0">
-                        <label class="sr-only" for="item-rotation">Stock rotation order</label>
+                    <div class="w-full sm:w-60 lg:w-64 shrink-0">
+                        <label class="sr-only" for="item-rotation">Sort and stock rotation order</label>
                         <select id="item-rotation" name="rotation" class="block w-full rounded-lg border border-neutral-300 bg-white py-2 pl-3 pr-8 text-xs text-neutral-900 shadow-2xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
                             <option value="">Default item order</option>
                             @foreach ($rotationModes as $value => $label)
@@ -116,7 +134,8 @@
                 <table class="w-full min-w-full divide-y divide-neutral-200 text-xs dark:divide-neutral-800">
                     <thead class="bg-neutral-50 dark:bg-neutral-800/60">
                         <tr>
-                            <th scope="col" class="w-auto min-w-[280px] lg:min-w-[340px] px-3.5 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300">Item</th>
+                            <th scope="col" class="w-auto min-w-[260px] lg:min-w-[320px] px-3.5 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300">Item</th>
+                            <th scope="col" class="w-28 min-w-[100px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap" title="Clinical and operational replenishment priority">Priority</th>
                             <th scope="col" class="w-36 min-w-[130px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap">SKU</th>
                             <th scope="col" class="w-20 min-w-[70px] px-3 py-2.5 text-left font-semibold text-neutral-600 dark:text-neutral-300 whitespace-nowrap">Unit</th>
                             @if ($canViewFinancialData)
@@ -133,6 +152,10 @@
                     </thead>
                     <tbody id="inventory-items-table-body" class="divide-y divide-neutral-200 dark:divide-neutral-800">
                         @forelse ($items as $item)
+                            @php
+                                $itemPriority = $item->effectivePriority();
+                                $depletionSummary = $item->depletionHistorySummary();
+                            @endphp
                             <tr class="transition-colors hover:bg-neutral-50/70 dark:hover:bg-neutral-800/50">
                                 <td class="px-3.5 py-2.5 font-medium text-neutral-900 dark:text-neutral-100">
                                     <div>{{ $item->name }}</div>
@@ -145,6 +168,14 @@
                                             <span class="truncate">{{ $item->defaultLocation->name }} ({{ $item->defaultLocation->code }})</span>
                                         </div>
                                     @endif
+                                    @if ($depletionSummary)
+                                        <div class="mt-0.5 text-[11px] font-normal text-neutral-500 dark:text-neutral-400" title="Historical stockout and 90-day consumption activity used for restock tie-breaking">
+                                            {{ $depletionSummary }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td class="px-3 py-2.5 whitespace-nowrap" title="{{ $itemPriority->description() }}">
+                                    <x-ui.badge :status="$itemPriority->badgeStatus()">{{ $itemPriority->shortLabel() }}</x-ui.badge>
                                 </td>
                                 <td class="px-3 py-2.5 font-mono text-neutral-600 dark:text-neutral-400 whitespace-nowrap">{{ $item->sku }}</td>
                                 <td class="px-3 py-2.5 text-neutral-600 dark:text-neutral-400 whitespace-nowrap">{{ $item->unit ?: 'unit' }}</td>
@@ -171,11 +202,13 @@
                                     $nextExpiry = $item->next_expiry_date
                                         ? \Illuminate\Support\Carbon::parse($item->next_expiry_date)
                                         : null;
+                                    $daysUntilNextExpiry = $nextExpiry ? \App\Models\ItemBatch::daysUntil($nextExpiry) : null;
                                     $expiryStatus = \App\Models\ItemBatch::classifyExpiryDate($nextExpiry);
                                     $expiryLabel = match ($expiryStatus) {
-                                        \App\Models\ItemBatch::EXPIRY_EXPIRED => 'Expired',
-                                        \App\Models\ItemBatch::EXPIRY_CRITICAL => 'Critical',
-                                        \App\Models\ItemBatch::EXPIRY_SOON => 'Expiring soon',
+                                        \App\Models\ItemBatch::EXPIRY_EXPIRED => $daysUntilNextExpiry === 0 ? 'Expired today' : 'Expired · '.abs((int) $daysUntilNextExpiry).'d ago',
+                                        \App\Models\ItemBatch::EXPIRY_CRITICAL => 'Critical · '.$daysUntilNextExpiry.'d left',
+                                        \App\Models\ItemBatch::EXPIRY_SOON => 'Expiring · '.$daysUntilNextExpiry.'d left',
+                                        \App\Models\ItemBatch::EXPIRY_NORMAL => $daysUntilNextExpiry.'d remaining',
                                         default => null,
                                     };
                                     $expiryTone = match ($expiryStatus) {
@@ -184,6 +217,9 @@
                                         \App\Models\ItemBatch::EXPIRY_SOON => 'text-indigo-600 dark:text-indigo-400',
                                         default => 'text-neutral-800 dark:text-neutral-200',
                                     };
+                                    $expirySubTone = $expiryStatus === \App\Models\ItemBatch::EXPIRY_NORMAL
+                                        ? 'text-neutral-500 dark:text-neutral-400'
+                                        : $expiryTone;
                                 @endphp
                                 <td class="px-3 py-2.5 whitespace-nowrap">
                                     @if ($nextExpiry)
@@ -191,7 +227,7 @@
                                             {{ $nextExpiry->format('M j, Y') }}
                                         </time>
                                         @if ($expiryLabel)
-                                            <span class="mt-0.5 block text-[10px] font-semibold {{ $expiryTone }}">{{ $expiryLabel }}</span>
+                                            <span class="mt-0.5 block text-[10px] font-semibold tabular-nums {{ $expirySubTone }}">{{ $expiryLabel }}</span>
                                         @endif
                                     @else
                                         <span class="text-neutral-500 dark:text-neutral-400">
@@ -205,7 +241,7 @@
                                     </td>
                                 @endcan
                                 <td class="px-3.5 py-2.5 text-right whitespace-nowrap hims-sticky-actions">
-                                    @canany([\App\Enums\Permission::CreateRequisition->value, \App\Enums\Permission::AdjustStock->value, \App\Enums\Permission::ManageArchive->value])
+                                    @canany([\App\Enums\Permission::ManageItems->value, \App\Enums\Permission::CreateRequisition->value, \App\Enums\Permission::AdjustStock->value, \App\Enums\Permission::ManageArchive->value])
                                     <div
                                         class="inline-flex"
                                         x-data="{
@@ -218,8 +254,8 @@
                                                 }
 
                                                 const trigger = this.$refs.trigger.getBoundingClientRect();
-                                                const menuWidth = 192;
-                                                const menuHeight = 128;
+                                                const menuWidth = 208;
+                                                const menuHeight = 232;
                                                 const gutter = 8;
                                                 const gap = 6;
                                                 const left = Math.min(window.innerWidth - menuWidth - gutter, Math.max(gutter, trigger.right - menuWidth));
@@ -262,8 +298,29 @@
                                                 @click.outside="if (!$refs.trigger.contains($event.target)) open = false"
                                                 @keydown.escape.stop.prevent="open = false; $refs.trigger.focus()"
                                                 @focusout="$nextTick(() => { if (!$refs.menu.contains(document.activeElement) && !$refs.trigger.contains(document.activeElement)) open = false })"
-                                                class="fixed z-[70] w-48 overflow-hidden rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+                                                class="fixed z-[70] w-52 overflow-hidden rounded-lg border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
                                             >
+                                        @can(\App\Enums\Permission::ManageItems->value)
+                                            <div class="border-b border-neutral-100 px-2.5 py-1.5 dark:border-neutral-800">
+                                                <p class="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">Restock Priority</p>
+                                                <div class="mt-1 grid grid-cols-3 gap-1">
+                                                    @foreach (\App\Enums\ItemPriority::cases() as $priorityCase)
+                                                        <form method="POST" action="{{ route('inventory.items.priority', $item) }}">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <input type="hidden" name="priority_level" value="{{ $priorityCase->value }}" />
+                                                            <button
+                                                                type="submit"
+                                                                class="w-full rounded px-1.5 py-1 text-center text-[11px] font-semibold transition-colors {{ $itemPriority === $priorityCase ? 'bg-neutral-900 text-white dark:bg-primary-600' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700' }}"
+                                                                title="Set {{ $item->name }} to {{ $priorityCase->label() }}"
+                                                            >
+                                                                {{ $priorityCase->shortLabel() }}
+                                                            </button>
+                                                        </form>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endcan
                                         @can(\App\Enums\Permission::CreateRequisition->value)
                                             <a href="{{ route('inventory.requisitions.index', ['item_id' => $item->id]) }}"
                                                class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 dark:text-neutral-200 dark:hover:bg-neutral-800"

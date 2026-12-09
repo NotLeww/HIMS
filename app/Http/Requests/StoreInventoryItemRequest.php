@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ItemPriority;
 use App\Enums\UnitOfMeasure;
 use App\Rules\ProcurementEligibleSupplier;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,6 +29,7 @@ class StoreInventoryItemRequest extends FormRequest
             'is_expiry_tracked' => 'sometimes|boolean',
             'storage_classification' => ['nullable', Rule::in(['general', 'medical_supply', 'pharmaceutical', 'sterile', 'cold_chain', 'hazardous', 'flammable', 'controlled'])],
             'temperature_classification' => ['nullable', Rule::in(['ambient', 'controlled_room', 'refrigerated', 'frozen', 'deep_frozen'])],
+            'priority_level' => ['nullable', Rule::enum(ItemPriority::class)],
             'pick_face_minimum' => 'nullable|integer|min:0',
             'pick_face_maximum' => 'nullable|integer|min:0|gte:pick_face_minimum',
             'reorder_level' => 'nullable|integer|min:0',

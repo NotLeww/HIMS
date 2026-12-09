@@ -31,26 +31,34 @@ class InventoryItemController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $perPage = (int) $request->query('per_page', 15);
-        $items = InventoryItem::with([
-            'supplier',
-            'batches' => fn ($query) => $query
-                ->active()
-                ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0))
-                ->with('stockLevels'),
-        ])->paginate(min(max($perPage, 1), 100));
+        $items = InventoryItem::query()
+            ->withDepletionMetrics()
+            ->with([
+                'category',
+                'supplier',
+                'batches' => fn ($query) => $query
+                    ->active()
+                    ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0))
+                    ->with('stockLevels'),
+            ])
+            ->paginate(min(max($perPage, 1), 100));
 
         return InventoryItemResource::collection($items);
     }
 
     public function show(InventoryItem $inventory_item)
     {
-        $inventory_item->load([
-            'supplier',
-            'batches' => fn ($query) => $query
-                ->active()
-                ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0))
-                ->with('stockLevels'),
-        ]);
+        $inventory_item = InventoryItem::query()
+            ->withDepletionMetrics()
+            ->with([
+                'category',
+                'supplier',
+                'batches' => fn ($query) => $query
+                    ->active()
+                    ->whereHas('stockLevels', fn ($stock) => $stock->where('quantity', '>', 0))
+                    ->with('stockLevels'),
+            ])
+            ->findOrFail($inventory_item->id);
 
         return new InventoryItemResource($inventory_item);
     }
@@ -58,7 +66,12 @@ class InventoryItemController extends Controller implements HasMiddleware
     public function store(StoreInventoryItemRequest $request)
     {
         $data = $request->validated();
-        $data += ['is_batch_tracked' => false, 'is_serial_tracked' => false, 'is_expiry_tracked' => false];
+        $data += [
+            'priority_level' => 'medium',
+            'is_batch_tracked' => false,
+            'is_serial_tracked' => false,
+            'is_expiry_tracked' => false,
+        ];
         $item = DB::transaction(function () use ($data, $request): InventoryItem {
             $item = InventoryItem::create($data);
             $this->audit->log(
@@ -68,7 +81,7 @@ class InventoryItemController extends Controller implements HasMiddleware
                 $item,
                 $item->sku,
                 newValues: Arr::only($item->getAttributes(), [
-                    'sku', 'barcode_value', 'gtin', 'name', 'unit',
+                    'sku', 'barcode_value', 'gtin', 'name', 'unit', 'priority_level',
                     'is_batch_tracked', 'is_serial_tracked', 'is_expiry_tracked',
                     'unit_cost', 'reorder_level', 'status', 'supplier_id',
                 ]),
@@ -84,7 +97,7 @@ class InventoryItemController extends Controller implements HasMiddleware
     {
         DB::transaction(function () use ($inventory_item, $request): void {
             $fields = [
-                'sku', 'barcode_value', 'gtin', 'name', 'unit',
+                'sku', 'barcode_value', 'gtin', 'name', 'unit', 'priority_level',
                 'is_batch_tracked', 'is_serial_tracked', 'is_expiry_tracked',
                 'unit_cost', 'reorder_level', 'status', 'supplier_id',
             ];

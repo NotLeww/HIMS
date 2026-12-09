@@ -35,14 +35,26 @@ class InventoryItemResource extends JsonResource
             ->sortBy('days_remaining')
             ->values();
 
+        $priority = $this->effectivePriority();
+        $earliestStockedExpiry = $expiryBatches->first()['expiry_date'] ?? null;
+
         return [
             'id' => $this->id,
             'sku' => $this->sku,
             'barcode_value' => $this->barcode_value,
             'gtin' => $this->gtin,
             'name' => $this->name,
+            'generic_name' => $this->generic_name,
             'category' => $this->category,
             'unit' => $this->unit,
+            'priority_level' => $priority->value,
+            'priority_label' => $priority->shortLabel(),
+            'priority_weight' => $priority->weight(),
+            'stockout_history_count' => (int) ($this->stockout_history_count ?? 0),
+            'low_stock_history_count' => (int) ($this->low_stock_history_count ?? 0),
+            'consumed_units_90d' => (int) ($this->consumed_units_90d ?? 0),
+            'consumption_events_90d' => (int) ($this->consumption_events_90d ?? 0),
+            'depletion_summary' => $this->depletionHistorySummary(),
             'is_batch_tracked' => $this->is_batch_tracked,
             'is_serial_tracked' => $this->is_serial_tracked,
             'is_expiry_tracked' => $this->is_expiry_tracked,
@@ -67,6 +79,7 @@ class InventoryItemResource extends JsonResource
             'warehouse_name' => $this->warehouse_name,
             'batch_number' => $this->batch_number,
             'expiry_date' => optional($this->expiry_date)->toDateString(),
+            'next_expiry_date' => $earliestStockedExpiry ?? optional($this->expiry_date)->toDateString(),
             'fifo_date' => ($fifoBatch?->received_at ?? $fifoBatch?->created_at)?->toDateString(),
             'expiry_batches' => $expiryBatches,
             // `status` is the item's lifecycle; the stock condition is derived

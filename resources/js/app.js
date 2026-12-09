@@ -4135,8 +4135,22 @@ Alpine.data('dashboardLive', (endpoint) => ({
     polling: false,
     statusLabel: '',
     visibilityHandler: null,
+    inventoryValueHidden: (() => {
+        try {
+            return localStorage.getItem('hims_hide_inventory_value') === 'true';
+        } catch {
+            return false;
+        }
+    })(),
+    inventoryValueDetails: null,
 
     start() {
+        const inventoryValueTile = this.$refs.inventoryValueTile;
+        if (inventoryValueTile) {
+            this.inventoryValueDetails = inventoryValueTile.dataset.metricDetails ?? null;
+            this.syncInventoryValueTooltip();
+        }
+
         this.visibilityHandler = () => {
             if (document.hidden) {
                 this.pause();
@@ -4146,6 +4160,33 @@ Alpine.data('dashboardLive', (endpoint) => ({
         };
         document.addEventListener('visibilitychange', this.visibilityHandler);
         if (!document.hidden) this.intervalId = setInterval(() => this.poll(), 30000);
+    },
+
+    toggleInventoryValue() {
+        this.inventoryValueHidden = !this.inventoryValueHidden;
+        try {
+            localStorage.setItem('hims_hide_inventory_value', String(this.inventoryValueHidden));
+        } catch {
+            // Ignore storage errors in restricted browsing modes.
+        }
+        this.syncInventoryValueTooltip();
+    },
+
+    syncInventoryValueTooltip() {
+        const tile = this.$refs.inventoryValueTile;
+        if (!tile) return;
+
+        if (this.inventoryValueHidden) {
+            delete tile.dataset.metricDetails;
+            tile.dispatchEvent(new Event('pointerleave', { bubbles: true }));
+            return;
+        }
+
+        if (this.inventoryValueDetails) {
+            tile.dataset.metricDetails = this.inventoryValueDetails;
+        } else {
+            delete tile.dataset.metricDetails;
+        }
     },
 
     destroy() {
@@ -4239,11 +4280,17 @@ Alpine.data('dashboardLive', (endpoint) => ({
             }
 
             if (inventoryValueTile && data.totalInventoryValue !== undefined) {
-                inventoryValueTile.querySelector('[data-stat-value]').textContent = `₱${new Intl.NumberFormat(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                }).format(data.totalInventoryValue)}`;
-                updateMetricDetails(inventoryValueTile, data.inventoryValueDetails);
+                const valueEl = inventoryValueTile.querySelector('[data-stat-value]');
+                if (valueEl) {
+                    valueEl.textContent = `₱${new Intl.NumberFormat(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    }).format(data.totalInventoryValue)}`;
+                }
+                this.inventoryValueDetails = Array.isArray(data.inventoryValueDetails) && data.inventoryValueDetails.length > 0
+                    ? JSON.stringify(data.inventoryValueDetails)
+                    : null;
+                this.syncInventoryValueTooltip();
             }
 
             const now = new Date();
