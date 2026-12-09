@@ -152,7 +152,10 @@ class StockMovementController extends Controller implements HasMiddleware
             ->unique(fn ($u) => strtolower($u))
             ->values();
 
-        $availableTransferItems = InventoryItem::where('quantity_on_hand', '>', 0)->orderBy('name')->get();
+        $availableTransferItems = $items
+            ->filter(fn (InventoryItem $item) => $item->quantity_on_hand > 0)
+            ->map(fn (InventoryItem $item) => ['id' => $item->id, 'name' => $item->name])
+            ->values();
 
         return view('inventory.stock_movements.index', compact(
             'movements', 'items', 'locations', 'suppliers', 'availability', 'movementTypes',

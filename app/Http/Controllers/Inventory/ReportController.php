@@ -48,7 +48,7 @@ class ReportController extends Controller implements HasMiddleware
         ];
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
         $dashboardFilters = $request->validate([
             'section' => ['nullable', Rule::in(['overview', 'valuation', 'procurement', 'movements', 'expiry'])],
@@ -112,7 +112,7 @@ class ReportController extends Controller implements HasMiddleware
         $canViewFinancial = $request->user()->can(Permission::ViewProcurementSensitiveData->value);
         $reportData = $this->reports->build($days, $customFrom, $customTo, $activeFilters, $printAll ? null : $section, $canViewFinancial);
 
-        return view('inventory.reports.index', [
+        $view = view('inventory.reports.index', [
             ...$reportData,
             'periodOptions' => InventoryReportService::PERIOD_OPTIONS,
             'reportTypes' => InventoryReportService::REPORT_TYPES,
@@ -128,6 +128,13 @@ class ReportController extends Controller implements HasMiddleware
             'currentTo' => $toParam,
             'reportDataVersion' => $this->reports->dataVersion($printAll ? null : $section, $canViewFinancial),
         ]);
+
+        if ($request->header('X-Report-Section') === '1' && ! $printAll) {
+            return response($view->fragment('report-sections'))
+                ->header('Cache-Control', 'no-store, private');
+        }
+
+        return $view;
     }
 
     /**

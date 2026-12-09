@@ -1,5 +1,17 @@
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+let L;
+let leafletLoad;
+
+function ensureLeaflet() {
+    leafletLoad ??= Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')])
+        .then(([module]) => {
+            L = module.default;
+        }).catch((error) => {
+            leafletLoad = null;
+            throw error;
+        });
+
+    return leafletLoad;
+}
 
 // Dr. Jose N. Rodriguez Memorial Hospital and Sanitarium (DJNRMHS), Tala, Caloocan City
 const HOSPITAL_COORDS = {
@@ -155,18 +167,30 @@ export function registerPickupRouteMap(Alpine) {
         map: null,
         layerGroup: null,
         resizeObserver: null,
+        visibilityObserver: null,
+        mapLoading: false,
         requestNonce: 0,
 
         init() {
             this.$nextTick(() => {
-                this.initMap();
-                if (this.address) {
-                    this.updateRoute(this.address, this.supplierName);
+                if (typeof IntersectionObserver === 'undefined') {
+                    this.initMap();
+                    return;
                 }
+
+                this.visibilityObserver = new IntersectionObserver((entries) => {
+                    if (!entries.some((entry) => entry.isIntersecting)) return;
+                    this.visibilityObserver?.disconnect();
+                    this.visibilityObserver = null;
+                    this.initMap();
+                });
+                this.visibilityObserver.observe(this.$el);
             });
         },
 
         destroy() {
+            this.visibilityObserver?.disconnect();
+            this.visibilityObserver = null;
             if (this.resizeObserver) {
                 this.resizeObserver.disconnect();
                 this.resizeObserver = null;
@@ -177,9 +201,22 @@ export function registerPickupRouteMap(Alpine) {
             }
         },
 
-        initMap() {
+        async initMap() {
             const container = this.$refs.mapCanvas;
-            if (!container || this.map) return;
+            if (!container || this.map || this.mapLoading) return;
+
+            this.mapLoading = true;
+            this.loading = true;
+            try {
+                await ensureLeaflet();
+            } catch {
+                this.statusMessage = 'Route map unavailable. Use Open in Maps instead.';
+                this.mapLoading = false;
+                this.loading = false;
+                return;
+            }
+            this.mapLoading = false;
+            if (!this.$el.isConnected || this.map) return;
 
             this.map = L.map(container, {
                 center: [HOSPITAL_COORDS.lat, HOSPITAL_COORDS.lng],
@@ -196,6 +233,8 @@ export function registerPickupRouteMap(Alpine) {
 
             this.layerGroup = L.layerGroup().addTo(this.map);
             this.renderHospitalOnly();
+            if (this.address) this.updateRoute(this.address, this.supplierName);
+            else this.loading = false;
 
             if (typeof ResizeObserver !== 'undefined') {
                 this.resizeObserver = new ResizeObserver(() => {
@@ -229,9 +268,7 @@ export function registerPickupRouteMap(Alpine) {
             this.approximate = false;
             this.statusMessage = '';
 
-            if (!this.map) {
-                this.initMap();
-            }
+            if (!this.map) return;
 
             if (!this.address) {
                 this.loading = false;

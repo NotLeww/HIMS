@@ -264,6 +264,10 @@
             unreadCount: @js($topbarUnreadCount),
             nextUrl: @js($topbarNotificationsNextUrl),
             loading: false,
+            feedLoading: false,
+            feedLoaded: false,
+            hasNotifications: false,
+            feedError: '',
             refreshRequestId: 0,
             loadError: '',
             statusMessage: '',
@@ -275,14 +279,21 @@
                 }, 60000);
             },
             async refresh(countOnly = false) {
+                if (this.feedLoading) return;
                 const requestId = ++this.refreshRequestId;
+                if (!countOnly) {
+                    this.feedLoading = true;
+                    this.feedError = '';
+                }
                 try {
                     const response = await fetch(countOnly ? @js(route('notifications.index', ['count_only' => 1])) : @js(route('notifications.index')), {
                         headers: {
                             'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-Session-Activity': countOnly ? 'passive' : 'active'
                         }
                     });
+                    if (!response.ok) throw new Error('Notification request failed.');
                     if (response.ok) {
                         const data = await response.json();
                         if (requestId !== this.refreshRequestId) return;
@@ -295,10 +306,16 @@
                             if (!countOnly && data.html !== undefined) {
                                 this.$refs.notificationItems.innerHTML = data.html;
                                 this.nextUrl = data.next_url;
+                                this.hasNotifications = data.loaded_count > 0;
+                                this.feedLoaded = true;
                             }
                         }
                     }
-                } catch (_) {}
+                } catch (_) {
+                    if (!countOnly && requestId === this.refreshRequestId) this.feedError = 'Could not load notifications. Please try again.';
+                } finally {
+                    if (!countOnly && requestId === this.refreshRequestId) this.feedLoading = false;
+                }
             },
             async loadMore() {
                 if (!this.nextUrl || this.loading) return;
@@ -392,19 +409,22 @@
             </div>
 
             <div class="max-h-[min(70vh,32rem)] w-full min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain">
-                <div x-ref="notificationItems" :aria-busy="loading">
+                <div x-ref="notificationItems" :aria-busy="loading || feedLoading">
                     @include('layouts.partials.notification-items', ['notifications' => $topbarNotifications])
                 </div>
 
-                @if($topbarNotifications->isEmpty())
-                    <div x-show="unreadCount === 0" class="flex flex-col items-center px-6 py-10 text-center">
+                <p x-show="feedLoading" x-cloak role="status" class="px-6 py-6 text-center text-sm text-neutral-600 dark:text-neutral-300">Loading notifications...</p>
+                <div x-show="feedError" x-cloak role="alert" class="px-6 py-6 text-center text-sm text-danger-700 dark:text-danger-300">
+                    <p x-text="feedError"></p>
+                    <button type="button" x-on:click="refresh()" class="mt-2 font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2">Retry</button>
+                </div>
+                    <div x-show="unreadCount === 0 && feedLoaded && !hasNotifications" x-cloak class="flex flex-col items-center px-6 py-10 text-center">
                         <x-ui.empty-artwork category="governance" size="sm" />
                         <p class="mt-3 text-sm font-semibold text-neutral-800 dark:text-neutral-200">No notifications</p>
                         <p class="mt-1 max-w-xs text-xs leading-5 text-neutral-500 dark:text-neutral-400">
                             Important updates that need your attention will appear here.
                         </p>
                     </div>
-                @endif
 
                 <div x-show="nextUrl || loadError" x-cloak class="border-t border-neutral-200 p-3 dark:border-neutral-800">
                     <p x-show="loadError" x-text="loadError" role="alert" class="mb-2 text-center text-xs text-danger-700 dark:text-danger-300"></p>

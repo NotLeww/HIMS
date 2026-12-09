@@ -37,7 +37,7 @@ class NotificationSystemTest extends TestCase
             ->assertSee('You are all caught up')
             ->assertSee('Mark all as read')
             ->assertSee('x-show="unreadCount > 0"', false)
-            ->assertSee('x-show="unreadCount === 0"', false)
+            ->assertSee('x-show="unreadCount === 0 && feedLoaded && !hasNotifications"', false)
             ->assertSee('aria-live="polite"', false);
     }
 
@@ -81,7 +81,6 @@ class NotificationSystemTest extends TestCase
         $this->actingAs($user)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('17 unread')
-            ->assertSee('See previous notifications')
             ->assertDontSee('Critical system event')
             ->assertDontSee('Other user notification');
 
@@ -202,8 +201,12 @@ class NotificationSystemTest extends TestCase
 
         $this->actingAs($user)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Action needed')
             ->assertSee('2 unread');
+
+        $this->actingAs($user)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Action needed')
+            ->assertDontSee('Private notification');
 
         $this->actingAs($user)->patch(route('notifications.read', $others->id))->assertNotFound();
         $this->assertNull($others->fresh()->read_at);

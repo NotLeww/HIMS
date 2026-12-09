@@ -103,6 +103,10 @@ class StockMovementScreenTest extends TestCase
         $response->assertSee('Sterile Gauze');
         $response->assertSee('Stock Out');
         $response->assertSee('Zone A');
+        $this->assertSame(
+            [['id' => $item->id, 'name' => $item->name]],
+            $response->viewData('availableTransferItems')->all(),
+        );
         $this->assertSame(35, $item->fresh()->quantity_on_hand);
     }
 

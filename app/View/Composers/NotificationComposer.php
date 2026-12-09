@@ -26,15 +26,9 @@ class NotificationComposer
 
         $feed = $this->notifications->feedFor($user);
         $unreadCount = (clone $feed)->whereNull('read_at')->count();
-        $notifications = $feed
-            ->latest()
-            ->orderByDesc('id')
-            ->cursorPaginate(HimsNotificationService::FEED_BATCH_SIZE)
-            ->withPath(route('notifications.index'));
-
         $view->with([
-            'topbarNotifications' => $notifications->getCollection(),
-            'topbarNotificationsNextUrl' => $notifications->nextPageUrl(),
+            'topbarNotifications' => collect(),
+            'topbarNotificationsNextUrl' => null,
             'topbarUnreadCount' => $unreadCount,
         ]);
     }

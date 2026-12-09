@@ -729,6 +729,7 @@
         </div>
     </div>
 
+    @fragment('report-sections')
     <div
         id="report-sections"
         data-report-version="{{ $reportDataVersion }}"
@@ -1844,6 +1845,7 @@
         </div>
     </div>
     </div>
+    @endfragment
 
     <p class="text-xs text-neutral-400">
         Generated {{ now()->format('M d, Y g:i A') }} for {{ auth()->user()?->name }}.

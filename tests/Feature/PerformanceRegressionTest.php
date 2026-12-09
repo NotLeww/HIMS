@@ -12,6 +12,40 @@ class PerformanceRegressionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_shared_navigation_defers_notification_feed_until_opened(): void
+    {
+        $user = User::factory()->inventoryManager()->create();
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            if (str_contains($query->sql, '"notifications"')) $queries[] = $query->sql;
+        });
+        $this->actingAs($user)->get(route('inventory.items'))->assertOk();
+        $this->assertCount(1, $queries);
+    }
+
+    public function test_report_tab_returns_only_authorized_section_without_full_layout(): void
+    {
+        $user = User::factory()->inventoryManager()->create();
+        $full = $this->actingAs($user)
+            ->get(route('inventory.reports', ['section' => 'expiry']))
+            ->assertOk();
+        $fragment = $this->actingAs($user)
+            ->withHeader('X-Report-Section', '1')
+            ->get(route('inventory.reports', ['section' => 'expiry']))
+            ->assertOk();
+
+        $this->assertStringContainsString('id="report-sections"', $fragment->getContent());
+        $this->assertStringContainsString('id="report-panel-expiry"', $fragment->getContent());
+        $this->assertStringNotContainsString('<html', $fragment->getContent());
+        $this->assertLessThan(strlen($full->getContent()) / 5, strlen($fragment->getContent()));
+        $this->assertStringContainsString('no-store', $fragment->headers->get('Cache-Control'));
+
+        $this->actingAs(User::factory()->viewer()->create())
+            ->withHeader('X-Report-Section', '1')
+            ->get(route('inventory.reports', ['section' => 'procurement']))
+            ->assertForbidden();
+    }
+
     public function test_storage_location_page_counts_pending_inbound_work_without_per_row_queries(): void
     {
         $user = User::factory()->warehouseStaff()->create();

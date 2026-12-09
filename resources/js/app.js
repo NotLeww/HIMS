@@ -246,7 +246,10 @@ Alpine.data('inventoryReportTabs', ({ canViewFinancialData = false, freshnessEnd
         url.searchParams.set('section', tab);
         url.hash = '';
         try {
-            const response = await fetch(url, { signal: controller.signal, headers: { Accept: 'text/html' } });
+            const response = await fetch(url, {
+                signal: controller.signal,
+                headers: { Accept: 'text/html', 'X-Report-Section': '1', 'X-Session-Activity': 'passive' },
+            });
             if (response.redirected && new URL(response.url).pathname !== url.pathname) {
                 window.location.assign(response.url);
                 return;
@@ -2666,37 +2669,6 @@ Alpine.data('demandForecastDashboard', ({ initialForecast, endpoint, statistical
     init() {
         if (this.forecast) {
             this.forecastCache[this.forecastCacheKey(this.forecast.forecast_days)] = this.forecast;
-            if (this.endpoint) {
-                setTimeout(() => {
-                    [7, 14, 60, 90].forEach(async (days) => {
-                        const cacheKey = this.forecastCacheKey(days);
-                        if (this.forecastCache[cacheKey]) return;
-                        try {
-                            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
-                            const response = await fetch(this.endpoint, {
-                                method: 'POST',
-                                credentials: 'same-origin',
-                                headers: {
-                                    Accept: 'application/json',
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': csrfToken || '',
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                },
-                                body: JSON.stringify({
-                                    analysis_days: Number(this.analysisDays),
-                                    forecast_days: days,
-                                    return_to: 'dashboard',
-                                    reuse_cached: true,
-                                }),
-                            });
-                            const data = await response.json().catch(() => ({}));
-                            if (data?.forecast) {
-                                this.forecastCache[cacheKey] = data.forecast;
-                            }
-                        } catch (_) {}
-                    });
-                }, 500);
-            }
         } else if (this.endpoint) {
             this.loading = true;
             this.updateForecastPeriod(this.forecastDays);
@@ -3819,8 +3791,8 @@ Alpine.data('demandForecastDashboard', ({ initialForecast, endpoint, statistical
             : 'bg-warning-50 text-warning-700 ring-warning-600/20 dark:bg-warning-950/80 dark:text-warning-300 dark:ring-warning-500/40';
     },
 
-    formatNumber(value, maximumFractionDigits = 0) {
-        return new Intl.NumberFormat(undefined, { maximumFractionDigits }).format(Number(value || 0));
+    formatNumber(value, maximumFractionDigits = 0, minimumFractionDigits = 0) {
+        return new Intl.NumberFormat(undefined, { minimumFractionDigits, maximumFractionDigits }).format(Number(value || 0));
     },
 
     formatDate(value) {
@@ -3995,6 +3967,11 @@ Alpine.data('demandForecastDashboard', ({ initialForecast, endpoint, statistical
         this.$dispatch('open-modal', 'ai-forecast-explanation-modal');
     },
 
+    openAnalysisModalForItem(id) {
+        const item = this.allItems().find((candidate) => Number(candidate.item_id) === Number(id));
+        if (item) this.openAnalysisModal(item);
+    },
+
     openCurrentInsightModal() {
         const target = this.selectedItem()
             || this.topItems()[0]
@@ -4033,8 +4010,8 @@ Alpine.data('demandForecastDashboard', ({ initialForecast, endpoint, statistical
         return items.filter((item) => String(item.item_id) === String(this.selectedItemId));
     },
 
-    aiItemVisible(item) {
-        const index = this.aiTableItems().findIndex((candidate) => String(candidate.item_id) === String(item.item_id));
+    aiItemVisible(id) {
+        const index = this.aiTableItems().findIndex((candidate) => Number(candidate.item_id) === Number(id));
         return index >= (this.aiPage - 1) * this.pageSize && index < this.aiPage * this.pageSize;
     },
 
@@ -4045,9 +4022,9 @@ Alpine.data('demandForecastDashboard', ({ initialForecast, endpoint, statistical
         return this.statisticalItems.filter((item) => `${item.name} ${item.sku}`.toLowerCase().includes(needle));
     },
 
-    statisticalItemVisible(id) {
-        const index = this.filteredStatisticalItems().findIndex((item) => String(item.id) === String(id));
-        return index >= (this.statisticalPage - 1) * this.pageSize && index < this.statisticalPage * this.pageSize;
+    paginatedStatisticalItems() {
+        const start = (this.statisticalPage - 1) * this.pageSize;
+        return this.filteredStatisticalItems().slice(start, start + this.pageSize);
     },
 
     paginationPages(total, current) {

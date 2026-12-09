@@ -90,7 +90,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
     public function test_inventory_requisitions_index_loads_successfully(): void
     {
         $user = $this->createPharmacyUser();
-        $this->createItem();
+        $item = $this->createItem();
 
         CostCenter::create([
             'code' => 'CC-ER-01',
@@ -105,6 +105,10 @@ class MaterialRequisitionWorkflowTest extends TestCase
         $response->assertViewIs('inventory.requisitions.index');
         $response->assertSeeText('Department Material Requisitions');
         $response->assertSeeText('New Store Requisition');
+        $this->assertSame(
+            $item->only(['id', 'name', 'sku', 'unit', 'quantity_on_hand']),
+            $response->viewData('items')->first()->getAttributes(),
+        );
     }
 
     public function test_creating_requisition_validates_numeric_positive_quantities(): void

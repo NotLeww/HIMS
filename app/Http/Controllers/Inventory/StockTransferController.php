@@ -57,7 +57,7 @@ class StockTransferController extends Controller implements HasMiddleware
 
         $locations = $destinationLocations;
 
-        $items = InventoryItem::where('quantity_on_hand', '>', 0)->orderBy('name')->get();
+        $items = InventoryItem::where('quantity_on_hand', '>', 0)->orderBy('name')->get(['id', 'name']);
 
         $stockLevels = ItemStockLevel::query()
             ->where('quantity', '>', 0)

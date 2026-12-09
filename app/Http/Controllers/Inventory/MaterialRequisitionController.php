@@ -60,7 +60,7 @@ class MaterialRequisitionController extends Controller implements HasMiddleware
             ->paginate(15)
             ->withQueryString();
 
-        $items = InventoryItem::active()->orderBy('name')->get();
+        $items = InventoryItem::active()->orderBy('name')->get(['id', 'name', 'sku', 'unit', 'quantity_on_hand']);
         $costCenters = CostCenter::where('is_active', true)->orderBy('name')->get();
         $departments = $costCenters->pluck('department')
             ->filter(fn ($department) => trim((string) $department) !== '')

@@ -9,6 +9,17 @@
                 'id' => $row['item']->id,
                 'name' => $row['item']->name,
                 'sku' => $row['item']->sku,
+                'supplier' => $row['item']->supplier?->name,
+                'current_stock' => $row['current_stock'],
+                'historical_usage' => $row['historical_usage'],
+                'average_daily_usage' => $row['average_daily_usage'],
+                'days_of_cover' => $row['days_of_cover'],
+                'reorder_point' => $row['reorder_point'],
+                'suggested_order_quantity' => $row['suggested_order_quantity'],
+                'trend' => $row['trend']->label(),
+                'trend_variant' => $row['trend']->badgeVariant(),
+                'needs_reorder' => $row['needs_reorder'],
+                'trigger_reason' => $row['trigger_reason'],
             ])->values(),
         ];
     @endphp
@@ -759,7 +770,7 @@
                     </x-ui.table.head>
                     <tbody>
                         @forelse ($aiItems as $item)
-                            <x-ui.table.row x-show="aiItemVisible({{ Js::from($item) }})">
+                            <x-ui.table.row x-show="aiItemVisible({{ (int) $item['item_id'] }})">
                                 <x-ui.table.td>
                                     <span class="font-semibold text-sm text-neutral-900 dark:text-neutral-100">{{ $item['item_name'] }}</span>
                                     <span class="block text-xs text-neutral-500">{{ $item['sku'] }}@if(!empty($item['category'])) · {{ $item['category'] }}@endif</span>
@@ -785,7 +796,7 @@
                                             <span class="mt-0.5 block text-xs font-medium text-warning-700 dark:text-warning-400">Limited movement history</span>
                                         @endif
                                         <button type="button"
-                                                x-on:click="openAnalysisModal({{ Js::from($item) }})"
+                                                x-on:click="openAnalysisModalForItem({{ (int) $item['item_id'] }})"
                                                 class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-800 dark:text-primary-400">
                                             View analysis
                                         </button>
@@ -832,34 +843,35 @@
                         @endcan
                     </x-ui.table.head>
                     <tbody>
-                        @forelse ($forecasts as $row)
-                            @php($item = $row['item'])
-                            <x-ui.table.row x-show="statisticalItemVisible({{ $item->id }})">
+                        @if ($forecasts->isNotEmpty())
+                            <template x-for="row in paginatedStatisticalItems()" :key="row.id">
+                            <x-ui.table.row>
                                 <x-ui.table.td>
-                                    <span class="font-medium text-neutral-900 dark:text-neutral-100">{{ $item->name }}</span>
-                                    <span class="block text-xs text-neutral-500">{{ $item->sku }}@if($item->supplier) · {{ $item->supplier->name }}@endif</span>
+                                    <span class="font-medium text-neutral-900 dark:text-neutral-100" x-text="row.name"></span>
+                                    <span class="block text-xs text-neutral-500" x-text="row.supplier ? `${row.sku} · ${row.supplier}` : row.sku"></span>
                                 </x-ui.table.td>
-                                <x-ui.table.td numeric>{{ number_format($row['current_stock']) }}</x-ui.table.td>
-                                <x-ui.table.td numeric muted>{{ number_format($row['historical_usage']) }}</x-ui.table.td>
-                                <x-ui.table.td numeric muted>{{ number_format($row['average_daily_usage'], 2) }}</x-ui.table.td>
-                                <x-ui.table.td numeric>{{ $row['days_of_cover'] === null ? '—' : number_format($row['days_of_cover']) }}</x-ui.table.td>
-                                <x-ui.table.td numeric muted>{{ number_format($row['reorder_point']) }}</x-ui.table.td>
-                                <x-ui.table.td numeric><span class="font-semibold text-primary-700 dark:text-primary-400">{{ number_format($row['suggested_order_quantity']) }}</span></x-ui.table.td>
-                                <x-ui.table.td><x-ui.badge :variant="$row['trend']->badgeVariant()">{{ $row['trend']->label() }}</x-ui.badge></x-ui.table.td>
+                                <x-ui.table.td numeric><span x-text="formatNumber(row.current_stock)"></span></x-ui.table.td>
+                                <x-ui.table.td numeric muted><span x-text="formatNumber(row.historical_usage)"></span></x-ui.table.td>
+                                <x-ui.table.td numeric muted><span x-text="formatNumber(row.average_daily_usage, 2, 2)"></span></x-ui.table.td>
+                                <x-ui.table.td numeric><span x-text="row.days_of_cover === null ? '—' : formatNumber(row.days_of_cover)"></span></x-ui.table.td>
+                                <x-ui.table.td numeric muted><span x-text="formatNumber(row.reorder_point)"></span></x-ui.table.td>
+                                <x-ui.table.td numeric><span class="font-semibold text-primary-700 dark:text-primary-400" x-text="formatNumber(row.suggested_order_quantity)"></span></x-ui.table.td>
                                 <x-ui.table.td>
-                                    @if ($row['needs_reorder'])
-                                        <x-ui.badge variant="warning" dot title="{{ $row['trigger_reason'] }}">Reorder now</x-ui.badge>
-                                    @elseif ($row['average_daily_usage'] <= 0)
-                                        <x-ui.badge variant="neutral" title="{{ $row['trigger_reason'] }}">No usage</x-ui.badge>
-                                    @else
-                                        <x-ui.badge variant="success" title="{{ $row['trigger_reason'] }}">Sufficient</x-ui.badge>
-                                    @endif
+                                    <x-ui.badge variant="success" x-show="row.trend_variant === 'success'" x-text="row.trend" />
+                                    <x-ui.badge variant="warning" x-show="row.trend_variant === 'warning'" x-text="row.trend" />
+                                    <x-ui.badge variant="primary" x-show="row.trend_variant === 'primary'" x-text="row.trend" />
+                                    <x-ui.badge variant="neutral" x-show="row.trend_variant === 'neutral'" x-text="row.trend" />
+                                </x-ui.table.td>
+                                <x-ui.table.td>
+                                    <x-ui.badge variant="warning" dot x-show="row.needs_reorder" x-bind:title="row.trigger_reason">Reorder now</x-ui.badge>
+                                    <x-ui.badge variant="neutral" x-show="!row.needs_reorder && row.average_daily_usage <= 0" x-bind:title="row.trigger_reason">No usage</x-ui.badge>
+                                    <x-ui.badge variant="success" x-show="!row.needs_reorder && row.average_daily_usage > 0" x-bind:title="row.trigger_reason">Sufficient</x-ui.badge>
                                 </x-ui.table.td>
                                 @can(\App\Enums\Permission::GenerateForecasts->value)
                                     <x-ui.table.td align="right">
                                         <form method="POST" action="{{ route('inventory.demand-forecast.store') }}">
                                             @csrf
-                                            <input type="hidden" name="item_id" value="{{ $item->id }}">
+                                            <input type="hidden" name="item_id" x-bind:value="row.id">
                                             <input type="hidden" name="analysis_days" value="{{ $analysisDays }}">
                                             <input type="hidden" name="forecast_days" value="{{ $forecastDays }}">
                                             <x-ui.button type="submit" variant="secondary" size="sm">Save Plan</x-ui.button>
@@ -867,9 +879,10 @@
                                     </x-ui.table.td>
                                 @endcan
                             </x-ui.table.row>
-                        @empty
+                            </template>
+                        @else
                             <x-ui.table.empty :colspan="auth()->user()?->hasPermission(\App\Enums\Permission::GenerateForecasts) ? 10 : 9" artwork="reports" icon="chart-bar" title="No items to forecast" message="Add inventory items and record stock movements, then the forecast will populate." />
-                        @endforelse
+                        @endif
                     </tbody>
                 </x-ui.table>
             </div>

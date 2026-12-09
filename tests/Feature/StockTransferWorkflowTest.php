@@ -114,6 +114,7 @@ class StockTransferWorkflowTest extends TestCase
         $locations = $response->viewData('locations');
         $this->assertTrue($locations->contains('id', $source->id), 'Location with null zone must be included in transfer locations');
         $this->assertTrue($locations->contains('id', $destination->id));
+        $this->assertSame(['id' => $item->id, 'name' => $item->name], $response->viewData('items')->first()->getAttributes());
     }
 
     public function test_unauthorized_user_cannot_see_initiate_stock_transfer_button_or_dispatch_transfer(): void

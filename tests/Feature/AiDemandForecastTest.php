@@ -128,6 +128,9 @@ class AiDemandForecastTest extends TestCase
             ->assertSee('Forecast scope')
             ->assertSee('Historical window')
             ->assertSee('Statistical Forecast by Item')
+            ->assertSee('x-for="row in paginatedStatisticalItems()"', false)
+            ->assertSee('x-bind:value="row.id"', false)
+            ->assertSee('Save Plan')
             ->assertDontSee('Capital at Risk')
             ->assertDontSee('What-If Simulation');
 
@@ -1055,8 +1058,8 @@ class AiDemandForecastTest extends TestCase
         $script = file_get_contents(resource_path('js/app.js'));
         $this->assertIsString($script);
         $this->assertStringContainsString('pageSize: 10,', $script);
-        $this->assertStringContainsString('aiItemVisible(item)', $script);
-        $this->assertStringContainsString('statisticalItemVisible(id)', $script);
+        $this->assertStringContainsString('aiItemVisible(id)', $script);
+        $this->assertStringContainsString('paginatedStatisticalItems()', $script);
         $this->assertStringContainsString('paginationPages(total, current)', $script);
         $this->assertStringContainsString('showForecastTab(tab)', $script);
         $this->assertStringContainsString("document.getElementById('forecast-detail-tabs')?.scrollIntoView", $script);
