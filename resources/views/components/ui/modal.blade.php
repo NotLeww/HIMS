@@ -52,17 +52,17 @@
         x-show="open"
         x-transition.opacity
         x-on:click="close()"
-        class="fixed inset-0 bg-neutral-900/60 dark:bg-black/70 backdrop-blur-xs"
+        class="fixed inset-0 bg-[#0a2116]/50 dark:bg-[#05100b]/75 backdrop-blur-xs"
         aria-hidden="true"
     ></div>
 
     <div
         x-show="open"
         x-transition
-        class="relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden {{ $widths[$maxWidth] ?? $widths['lg'] }} bg-white dark:bg-neutral-900 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800"
+        class="relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden {{ $widths[$maxWidth] ?? $widths['lg'] }} bg-white dark:bg-neutral-900 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-700"
     >
         @if ((! $hideHeader && $title) || isset($header))
-            <header class="flex items-start justify-between gap-4 px-5 py-4 border-b border-neutral-200 dark:border-neutral-800">
+            <header class="flex items-start justify-between gap-4 px-5 py-4 border-b border-neutral-200 dark:border-neutral-700">
                 @isset($header)
                     {{ $header }}
                 @else
@@ -83,7 +83,7 @@
         </div>
 
         @isset($footer)
-            <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 px-4 py-4 sm:px-5">
+            <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-4 py-4 sm:px-5">
                 {{ $footer }}
             </footer>
         @endisset

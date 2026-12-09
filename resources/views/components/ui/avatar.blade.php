@@ -25,7 +25,7 @@
         loading="lazy"
     />
 @else
-    <span {{ $attributes->merge(['class' => "flex items-center justify-center rounded-full shrink-0 font-semibold bg-primary-100 dark:bg-primary-900/70 text-primary-800 dark:text-primary-200 {$dimension}"]) }}>
+    <span {{ $attributes->merge(['class' => "flex items-center justify-center rounded-full shrink-0 font-semibold border border-primary-200 bg-primary-100 text-primary-700 dark:border-neutral-700 dark:bg-primary-900 dark:text-primary-300 {$dimension}"]) }}>
         {{ $initials }}
     </span>
 @endif

@@ -105,7 +105,7 @@
     </style>
 </head>
 <body
-    class="h-full font-sans antialiased bg-neutral-50 dark:bg-neutral-950 text-neutral-800 dark:text-neutral-100"
+    class="h-full font-sans antialiased bg-[var(--hims-page)] text-[var(--hims-ink)]"
     data-auth-user-id="{{ auth()->id() }}"
     data-login-url="{{ route(\App\Support\AuthenticationContext::loginRoute(\App\Support\AuthenticationContext::authenticatedGuard() ?? 'web')) }}"
     data-session-timeout-seconds="{{ (int) config('session.lifetime') * 60 }}"
@@ -192,7 +192,7 @@
 
     <dialog
         data-session-warning
-        class="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-lg border border-warning-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-0 text-neutral-800 dark:text-neutral-100 shadow-xl backdrop:bg-neutral-900/50"
+        class="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-lg border border-warning-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-0 text-neutral-900 dark:text-neutral-100 shadow-xl backdrop:bg-[#0a2116]/50 dark:backdrop:bg-[#05100b]/75"
         role="dialog"
         aria-modal="true"
         aria-labelledby="session-warning-title"

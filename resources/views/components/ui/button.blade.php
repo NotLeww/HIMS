@@ -13,13 +13,13 @@
 
     $variants = [
         'primary' => 'bg-primary-600 border-primary-600 text-white hover:bg-primary-700 hover:border-primary-700 '
-            .'active:bg-primary-800 focus-visible:ring-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500 dark:active:bg-primary-700',
-        'secondary' => 'bg-white border-neutral-300 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 '
-            .'active:bg-neutral-100 focus-visible:ring-primary-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-700 dark:hover:text-white dark:active:bg-neutral-600',
+            .'active:bg-primary-800 focus-visible:ring-primary-600 dark:bg-primary-600 dark:border-primary-600 dark:hover:bg-primary-500 dark:hover:border-primary-500 dark:active:bg-primary-700 dark:focus-visible:ring-primary-400',
+        'secondary' => 'bg-white border-neutral-200 text-neutral-900 hover:bg-primary-50 hover:border-primary-200 hover:text-primary-700 '
+            .'active:bg-primary-100 focus-visible:ring-primary-600 dark:bg-neutral-900 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-primary-900 dark:hover:border-neutral-600 dark:hover:text-neutral-100 dark:active:bg-neutral-800 dark:focus-visible:ring-primary-400',
         'danger' => 'bg-danger-600 border-danger-600 text-white hover:bg-danger-700 hover:border-danger-700 '
             .'active:bg-danger-700 focus-visible:ring-danger-500 dark:bg-danger-600 dark:hover:bg-danger-500',
-        'ghost' => 'bg-transparent border-transparent text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 '
-            .'focus-visible:ring-primary-500 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100',
+        'ghost' => 'bg-transparent border-transparent text-neutral-600 hover:bg-primary-50 hover:text-primary-600 '
+            .'focus-visible:ring-primary-600 dark:text-neutral-300 dark:hover:bg-primary-900 dark:hover:text-primary-400 dark:focus-visible:ring-primary-400',
     ];
 
     $sizes = [

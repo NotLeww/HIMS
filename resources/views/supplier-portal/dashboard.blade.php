@@ -24,8 +24,8 @@
     </section>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2.5fr)_minmax(19rem,0.9fr)]">
-        <section class="relative isolate min-h-[23.5rem] overflow-hidden rounded-2xl border border-neutral-200 bg-gradient-to-br from-white via-white to-cyan-50/60 shadow-sm dark:border-neutral-800 dark:from-neutral-900 dark:via-neutral-900 dark:to-cyan-950/20" aria-labelledby="recent-orders-title">
-            <div aria-hidden="true" class="pointer-events-none absolute -right-[8%] -top-[56%] -z-10 h-[24rem] w-[68%] rounded-full bg-cyan-50/70 dark:bg-cyan-950/15"></div>
+        <section class="relative isolate min-h-[23.5rem] overflow-hidden rounded-2xl border border-neutral-200 bg-gradient-to-br from-white via-white to-primary-50/60 shadow-sm dark:border-neutral-700 dark:from-neutral-900 dark:via-neutral-900 dark:to-primary-900/35" aria-labelledby="recent-orders-title">
+            <div aria-hidden="true" class="pointer-events-none absolute -right-[8%] -top-[56%] -z-10 h-[24rem] w-[68%] rounded-full bg-primary-50/70 dark:bg-primary-900/30"></div>
             <header class="relative flex flex-col gap-4 border-b border-neutral-200 px-5 py-5 dark:border-neutral-800 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                 <div class="flex min-w-0 items-center gap-4">
                     <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-950/80 dark:text-primary-300"><x-ui.icon name="clipboard-document-check" class="h-6 w-6" /></span>

@@ -152,7 +152,7 @@
                         <line x1="475" y1="20" x2="475" y2="205" class="stroke-neutral-300 dark:stroke-neutral-600" stroke-width="1.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"></line>
 
                         {{-- Structural Line Paths (Non-fake data, low-contrast guide curves) --}}
-                        <path d="M 50 175 Q 160 160, 240 180 T 360 145 T 475 205" fill="none" stroke="#1c75f5" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                        <path d="M 50 175 Q 160 160, 240 180 T 360 145 T 475 205" fill="none" stroke="var(--hims-primary)" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
                         <path d="M 475 205 L 485 130 Q 520 165, 600 165 T 725 165" fill="none" stroke="#8b5cf6" stroke-opacity="0.22" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
                     </svg>
                 </div>
@@ -219,7 +219,7 @@
                     <line x1="475" y1="20" x2="475" y2="205" class="stroke-neutral-300 dark:stroke-neutral-600" stroke-width="1.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"></line>
 
                     {{-- Structural Line Paths --}}
-                    <path d="M 50 175 Q 160 160, 240 180 T 360 145 T 475 205" fill="none" stroke="#1c75f5" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                    <path d="M 50 175 Q 160 160, 240 180 T 360 145 T 475 205" fill="none" stroke="var(--hims-primary)" stroke-opacity="0.18" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
                     <path d="M 475 205 L 485 130 Q 520 165, 600 165 T 725 165" fill="none" stroke="#8b5cf6" stroke-opacity="0.22" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
                 </svg>
             </div>

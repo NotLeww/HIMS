@@ -39,7 +39,7 @@
         }
     </style>
 </head>
-<body class="supplier-portal h-full bg-neutral-50 font-sans text-neutral-800 antialiased dark:bg-neutral-950 dark:text-neutral-100" data-supplier-portal>
+<body class="supplier-portal h-full bg-[var(--hims-page)] font-sans text-[var(--hims-ink)] antialiased" data-supplier-portal>
     <a href="#main-content" class="sr-only fixed left-4 top-4 z-[100] rounded-md bg-white px-4 py-2 text-sm font-semibold text-primary-700 shadow-lg focus:not-sr-only focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-neutral-900 dark:text-primary-300">
         Skip to main content
     </a>

@@ -34,7 +34,7 @@
         .($icon ? 'min-h-11 pl-10 ' : '')
         .($hasError
             ? 'border-danger-500 text-danger-900 dark:text-danger-200 focus:border-danger-500 focus:ring-danger-500/30'
-            : 'border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 focus:border-primary-500 focus:ring-primary-500/30');
+            : 'border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 focus:border-primary-600 focus:ring-primary-600/20 dark:focus:border-primary-400 dark:focus:ring-primary-400/25');
 
     $shared = $attributes->except(['class'])->merge([
         'id' => $id,

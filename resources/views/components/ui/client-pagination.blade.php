@@ -29,7 +29,7 @@
                     x-on:click="{{ $page }} = Math.max(1, {{ $page }} - 1)"
                     :disabled="{{ $page }} === 1"
                     aria-label="Previous page"
-                    class="inline-flex items-center justify-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100/60 disabled:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80 dark:disabled:border-neutral-800 dark:disabled:bg-neutral-800/40 dark:disabled:text-neutral-600">
+                    class="inline-flex items-center justify-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-primary-50 hover:text-primary-600 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-50 disabled:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-primary-900 dark:hover:text-primary-400 dark:disabled:border-neutral-800 dark:disabled:bg-neutral-800/40 dark:disabled:text-neutral-600">
                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                 </svg>
@@ -47,8 +47,8 @@
                                 :aria-label="`Go to page ${pageNumber}`"
                                 :aria-current="pageNumber === {{ $page }} ? 'page' : null"
                                 :class="pageNumber === {{ $page }}
-                                    ? 'bg-neutral-900 text-white shadow-2xs dark:bg-primary-600'
-                                    : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80'"
+                                    ? 'bg-primary-600 text-white shadow-2xs dark:bg-primary-600'
+                                    : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-primary-50 hover:text-primary-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-primary-900 dark:hover:text-primary-400'"
                                 class="inline-flex min-w-[2rem] items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
                                 x-text="pageNumber"></button>
                     </template>
@@ -59,7 +59,7 @@
                     x-on:click="{{ $page }} = Math.min({{ $pageCount }}, {{ $page }} + 1)"
                     :disabled="{{ $page }} === {{ $pageCount }}"
                     aria-label="Next page"
-                    class="inline-flex items-center justify-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-100/60 disabled:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:bg-neutral-700/80 dark:disabled:border-neutral-800 dark:disabled:bg-neutral-800/40 dark:disabled:text-neutral-600">
+                    class="inline-flex items-center justify-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-primary-50 hover:text-primary-600 disabled:cursor-not-allowed disabled:border-neutral-200 disabled:bg-neutral-50 disabled:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-primary-900 dark:hover:text-primary-400 dark:disabled:border-neutral-800 dark:disabled:bg-neutral-800/40 dark:disabled:text-neutral-600">
                 <span class="sr-only sm:not-sr-only">Next</span>
                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />

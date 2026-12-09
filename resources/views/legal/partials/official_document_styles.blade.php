@@ -52,39 +52,39 @@
 
     /* Screen Mode Dark Mode: Keep legible on screen without sacrificing print */
     .dark .doc-sheet {
-        background-color: #0f172a;
-        color: #f1f5f9;
-        border-color: #334155;
+        background-color: #1c2d23;
+        color: #e6f3e9;
+        border-color: #34483b;
     }
     .dark .doc-sheet .doc-table th,
     .dark .doc-sheet .doc-meta-label {
-        background-color: #1e293b;
-        color: #ffffff;
-        border-color: #475569;
+        background-color: #1a3024;
+        color: #e6f3e9;
+        border-color: #34483b;
     }
     .dark .doc-sheet .doc-table td,
     .dark .doc-sheet .doc-meta-value {
-        background-color: #0f172a;
-        color: #e2e8f0;
-        border-color: #334155;
+        background-color: #1c2d23;
+        color: #e6f3e9;
+        border-color: #34483b;
     }
     .dark .doc-sheet .doc-zebra {
-        background-color: rgba(30, 41, 59, 0.4);
+        background-color: rgba(26, 48, 36, 0.55);
     }
     .dark .doc-sheet .doc-callout {
-        background-color: #1e293b;
-        border-color: #475569;
-        color: #f1f5f9;
+        background-color: #243c2e;
+        border-color: #34483b;
+        color: #e6f3e9;
     }
     .dark .doc-sheet .doc-sec-title {
-        color: #ffffff;
-        border-color: #475569;
+        color: #e6f3e9;
+        border-color: #34483b;
     }
     .dark .doc-sheet .doc-masthead {
-        border-color: #f1f5f9;
+        border-color: #e6f3e9;
     }
     .dark .doc-sheet .doc-rule {
-        border-color: #475569;
+        border-color: #34483b;
     }
 
     /* Common Document Element Styles (Screen + Baseline) */

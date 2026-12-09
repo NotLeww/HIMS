@@ -452,8 +452,8 @@
                                  x-on:keydown.arrow-right.prevent="stepPoint(1)">
                                 <defs>
                                     <linearGradient id="forecast-historical-area" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#1c75f5" stop-opacity="0.22"></stop>
-                                        <stop offset="100%" stop-color="#1c75f5" stop-opacity="0.01"></stop>
+                                        <stop offset="0%" stop-color="var(--hims-primary)" stop-opacity="0.22"></stop>
+                                        <stop offset="100%" stop-color="var(--hims-primary)" stop-opacity="0.01"></stop>
                                     </linearGradient>
                                     <linearGradient id="forecast-projected-area" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.18"></stop>
@@ -462,11 +462,11 @@
                                 </defs>
 
                                 {{-- Static Horizontal Gridlines --}}
-                                <line data-chart-grid-line x1="50" y1="40" x2="725" y2="40" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                <line data-chart-grid-line x1="50" y1="81.25" x2="725" y2="81.25" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                <line data-chart-grid-line x1="50" y1="122.5" x2="725" y2="122.5" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                <line data-chart-grid-line x1="50" y1="163.75" x2="725" y2="163.75" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                <line data-chart-grid-line x1="50" y1="205" x2="725" y2="205" class="stroke-slate-200 dark:stroke-neutral-700" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                <line data-chart-grid-line x1="50" y1="40" x2="725" y2="40" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                <line data-chart-grid-line x1="50" y1="81.25" x2="725" y2="81.25" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                <line data-chart-grid-line x1="50" y1="122.5" x2="725" y2="122.5" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                <line data-chart-grid-line x1="50" y1="163.75" x2="725" y2="163.75" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                <line data-chart-grid-line x1="50" y1="205" x2="725" y2="205" class="stroke-neutral-200 dark:stroke-neutral-700" stroke-width="1" vector-effect="non-scaling-stroke"></line>
 
                                 {{-- Forecast Horizon Shading --}}
                                 <rect :x="displayTransitionX()"
@@ -488,15 +488,15 @@
                                 <path x-show="showActual" :d="displayHistoricalAreaPath()" fill="url(#forecast-historical-area)"></path>
                                 <path x-show="showForecast" :d="displayForecastAreaPath()" fill="url(#forecast-projected-area)"></path>
 
-                                {{-- Solid Blue Recorded Demand Line --}}
-                                <path x-show="showActual" :d="seriesPath(displayHistoricalRenderPoints())" fill="none" stroke="#1c75f5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+                                {{-- Solid Primary Green Recorded Demand Line --}}
+                                <path x-show="showActual" :d="seriesPath(displayHistoricalRenderPoints())" fill="none" stroke="var(--hims-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
 
                                 {{-- Dashed Violet AI Forecast Line --}}
                                 <path x-show="showForecast" :d="seriesPath(chartLinePoints(displayForecastRenderPoints(), 725))" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-dasharray="5 3.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
 
                                 {{-- Historical Point Markers --}}
                                 <template x-for="(point, index) in displayHistoricalPoints()" :key="`hist-${index}`">
-                                    <circle x-show="showActual" :cx="point.x" :cy="point.y" r="2.5" fill="#1c75f5" fill-opacity="0.7" vector-effect="non-scaling-stroke"></circle>
+                                    <circle x-show="showActual" :cx="point.x" :cy="point.y" r="2.5" fill="var(--hims-primary)" fill-opacity="0.7" vector-effect="non-scaling-stroke"></circle>
                                 </template>
 
                                 {{-- Forecast Point Markers --}}
@@ -519,7 +519,7 @@
                                         </template>
                                         <template x-if="!activePoint.isFuture && showActual">
                                             <g>
-                                                <circle :cx="activePoint.x" :cy="activePoint.y" r="5" stroke="#1c75f5" stroke-width="2.5" class="fill-white dark:fill-neutral-900" vector-effect="non-scaling-stroke"></circle>
+                                                <circle :cx="activePoint.x" :cy="activePoint.y" r="5" stroke="var(--hims-primary)" stroke-width="2.5" class="fill-white dark:fill-neutral-900" vector-effect="non-scaling-stroke"></circle>
                                             </g>
                                         </template>
                                     </g>

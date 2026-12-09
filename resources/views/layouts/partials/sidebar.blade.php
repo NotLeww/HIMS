@@ -25,7 +25,7 @@
         <button
             type="button"
             x-on:click="sidebarOpen = false"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-emerald-50 hover:text-emerald-800 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-primary-50 hover:text-primary-600 dark:text-neutral-400 dark:hover:bg-primary-900 dark:hover:text-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 dark:focus-visible:ring-primary-400"
             aria-label="Close navigation"
             title="Close navigation"
         >

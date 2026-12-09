@@ -61,7 +61,7 @@
             x-transition:leave-end="opacity-0 scale-95 translate-y-1"
             x-on:mouseenter="pauseTimer(toast)"
             x-on:mouseleave="resumeTimer(toast)"
-            class="pointer-events-auto relative w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-white/95 p-4 shadow-xl backdrop-blur-md transition-all dark:border-neutral-700 dark:bg-neutral-900/95"
+            class="pointer-events-auto relative w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white/95 p-4 shadow-xl backdrop-blur-md transition-all dark:border-neutral-700 dark:bg-neutral-900/95"
             x-bind:role="['error', 'danger'].includes(toast.type) ? 'alert' : 'status'"
             aria-atomic="true"
         >
@@ -69,22 +69,22 @@
                 {{-- Status Icon Badge --}}
                 <div class="shrink-0 mt-0.5">
                     <template x-if="toast.type === 'success'">
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200/80 dark:ring-emerald-800/60">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-success-50 dark:bg-success-800 text-success-600 dark:text-success-400 ring-1 ring-success-200 dark:ring-success-400/25">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                         </span>
                     </template>
                     <template x-if="toast.type === 'error' || toast.type === 'danger'">
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 ring-1 ring-rose-200/80 dark:ring-rose-800/60">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-danger-50 dark:bg-danger-900 text-danger-600 dark:text-danger-300 ring-1 ring-danger-200 dark:ring-danger-400/25">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </span>
                     </template>
                     <template x-if="toast.type === 'warning'">
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 ring-1 ring-amber-200/80 dark:ring-amber-800/60">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-warning-50 dark:bg-warning-900 text-warning-600 dark:text-warning-300 ring-1 ring-warning-200 dark:ring-warning-400/25">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                         </span>
                     </template>
                     <template x-if="toast.type === 'info' || !['success', 'error', 'danger', 'warning'].includes(toast.type)">
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 ring-1 ring-primary-200/80 dark:ring-primary-800/60">
+                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900 text-primary-600 dark:text-primary-400 ring-1 ring-primary-200 dark:ring-primary-400/25">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </span>
                     </template>

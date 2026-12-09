@@ -19,7 +19,7 @@
         x-ref="trigger"
         type="button"
         @click="activeDropdown = (activeDropdown === '{{ $dropdownId }}' ? null : '{{ $dropdownId }}')"
-        class="w-full group flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:focus-visible:ring-emerald-300 {{ $active ? 'bg-emerald-100/70 text-emerald-900 ring-1 ring-inset ring-emerald-200/80 dark:bg-emerald-400/20 dark:text-white dark:shadow-lg dark:ring-emerald-300/20' : 'text-neutral-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-emerald-50/80 dark:hover:bg-white/10 dark:hover:text-white' }}"
+        class="w-full group flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 dark:focus-visible:ring-primary-400 {{ $active ? 'bg-primary-50 text-primary-600 ring-1 ring-inset ring-primary-200/80 dark:bg-primary-900 dark:text-primary-400 dark:ring-primary-500/25' : 'text-neutral-600 hover:bg-primary-50 hover:text-primary-600 dark:text-neutral-300 dark:hover:bg-primary-900 dark:hover:text-neutral-100' }}"
         :aria-expanded="activeDropdown === '{{ $dropdownId }}' ? 'true' : 'false'"
         aria-controls="nav-dropdown-{{ $dropdownId }}"
     >
@@ -27,7 +27,7 @@
             @if ($icon)
                 <x-ui.icon
                     :name="$icon"
-                    class="w-[19px] h-[19px] shrink-0 {{ $active ? 'text-emerald-700 dark:text-emerald-300' : 'text-neutral-500 group-hover:text-emerald-700 dark:text-emerald-100/65 dark:group-hover:text-emerald-200' }}"
+                    class="w-[19px] h-[19px] shrink-0 {{ $active ? 'text-primary-600 dark:text-primary-400' : 'text-neutral-500 group-hover:text-primary-600 dark:text-neutral-400 dark:group-hover:text-primary-400' }}"
                 />
             @endif
             <span class="truncate">{{ $title }}</span>
@@ -35,13 +35,13 @@
 
         <span class="flex items-center gap-1.5 shrink-0">
             @if ($badge)
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ $active ? 'bg-emerald-200 text-emerald-900 dark:bg-emerald-300/20 dark:text-emerald-100' : 'bg-emerald-50 text-emerald-700 dark:bg-white/10 dark:text-emerald-100/75' }}">
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums {{ $active ? 'bg-primary-100 text-primary-700 dark:bg-primary-500/25 dark:text-primary-300' : 'bg-primary-50 text-primary-600 dark:bg-primary-900 dark:text-primary-400' }}">
                     {{ $badge }}
                 </span>
             @endif
             <svg
-                class="w-3.5 h-3.5 text-neutral-500 group-hover:text-emerald-700 dark:text-emerald-100/55 dark:group-hover:text-emerald-100 transition-transform duration-300 ease-in-out"
-                :class="activeDropdown === '{{ $dropdownId }}' ? 'rotate-180 text-emerald-700 dark:text-emerald-200' : ''"
+                class="w-3.5 h-3.5 text-neutral-500 group-hover:text-primary-600 dark:text-neutral-400 dark:group-hover:text-primary-400 transition-transform duration-300 ease-in-out"
+                :class="activeDropdown === '{{ $dropdownId }}' ? 'rotate-180 text-primary-600 dark:text-primary-400' : ''"
                 fill="none" stroke="currentColor" viewBox="0 0 24 24"
                 aria-hidden="true"
             >
@@ -59,7 +59,7 @@
     >
         <div class="overflow-hidden min-h-0">
             <div
-                class="ml-4 space-y-0.5 border-l border-emerald-200 dark:border-emerald-200/15 py-1 pl-3 pr-1 transition-transform duration-300 ease-in-out"
+                class="ml-4 space-y-0.5 border-l border-neutral-200 dark:border-neutral-700 py-1 pl-3 pr-1 transition-transform duration-300 ease-in-out"
                 :class="activeDropdown === '{{ $dropdownId }}' ? 'translate-y-0' : '-translate-y-1.5'"
             >
                 {{ $slot }}

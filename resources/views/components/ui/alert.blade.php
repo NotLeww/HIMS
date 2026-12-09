@@ -7,10 +7,10 @@
 
 @php
     $styles = [
-        'info' => ['bg-primary-50 dark:bg-primary-950/50 border-primary-200 dark:border-primary-900/60 text-primary-900 dark:text-primary-200', 'text-primary-600 dark:text-primary-400', 'exclamation-triangle'],
-        'success' => ['bg-success-50 dark:bg-emerald-950/50 border-success-200 dark:border-emerald-900/60 text-success-700 dark:text-emerald-200', 'text-success-600 dark:text-emerald-400', 'clipboard-document-list'],
-        'warning' => ['bg-warning-50 dark:bg-amber-950/50 border-warning-200 dark:border-amber-900/60 text-warning-700 dark:text-amber-200', 'text-warning-600 dark:text-amber-400', 'exclamation-triangle'],
-        'danger' => ['bg-danger-50 dark:bg-rose-950/50 border-danger-200 dark:border-rose-900/60 text-danger-700 dark:text-rose-200', 'text-danger-600 dark:text-rose-400', 'exclamation-triangle'],
+        'info' => ['bg-primary-50 dark:bg-primary-900 border-primary-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100', 'text-primary-600 dark:text-primary-400', 'exclamation-triangle'],
+        'success' => ['bg-success-50 dark:bg-success-800 border-success-200 dark:border-neutral-700 text-success-700 dark:text-success-300', 'text-success-600 dark:text-success-400', 'clipboard-document-list'],
+        'warning' => ['bg-warning-50 dark:bg-warning-900 border-warning-200 dark:border-warning-800/60 text-warning-700 dark:text-warning-300', 'text-warning-600 dark:text-warning-400', 'exclamation-triangle'],
+        'danger' => ['bg-danger-50 dark:bg-danger-900 border-danger-200 dark:border-danger-800/60 text-danger-700 dark:text-danger-300', 'text-danger-600 dark:text-danger-300', 'exclamation-triangle'],
     ];
     [$box, $iconTone, $icon] = $styles[$variant] ?? $styles['info'];
 @endphp

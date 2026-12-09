@@ -671,11 +671,11 @@
                                             x-on:keydown.arrow-left.prevent="stepPoint(-1)"
                                             x-on:keydown.arrow-right.prevent="stepPoint(1)"
                                         >
-                                            <desc id="dashboard-demand-chart-description">The blue solid line shows recorded consumption. The violet dashed line continues from the historical boundary with the validated AI forecast.</desc>
+                                            <desc id="dashboard-demand-chart-description">The green solid line shows recorded consumption. The violet dashed line continues from the historical boundary with the validated AI forecast.</desc>
                                             <defs>
                                                 <linearGradient id="dashboard-historical-area" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="0%" stop-color="#1c75f5" stop-opacity="0.22"></stop>
-                                                    <stop offset="100%" stop-color="#1c75f5" stop-opacity="0.01"></stop>
+                                                    <stop offset="0%" stop-color="var(--hims-primary)" stop-opacity="0.22"></stop>
+                                                    <stop offset="100%" stop-color="var(--hims-primary)" stop-opacity="0.01"></stop>
                                                 </linearGradient>
                                                 <linearGradient id="dashboard-forecast-area" x1="0" y1="0" x2="0" y2="1">
                                                     <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.18"></stop>
@@ -684,11 +684,11 @@
                                             </defs>
 
                                             {{-- Static SVG lines render reliably; their positions match chartTicks(). --}}
-                                            <line data-chart-grid-line x1="50" y1="40" x2="725" y2="40" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                            <line data-chart-grid-line x1="50" y1="81.25" x2="725" y2="81.25" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                            <line data-chart-grid-line x1="50" y1="122.5" x2="725" y2="122.5" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                            <line data-chart-grid-line x1="50" y1="163.75" x2="725" y2="163.75" class="stroke-slate-100 dark:stroke-neutral-800" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-                                            <line data-chart-grid-line x1="50" y1="205" x2="725" y2="205" class="stroke-slate-200 dark:stroke-neutral-700" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                            <line data-chart-grid-line x1="50" y1="40" x2="725" y2="40" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                            <line data-chart-grid-line x1="50" y1="81.25" x2="725" y2="81.25" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                            <line data-chart-grid-line x1="50" y1="122.5" x2="725" y2="122.5" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                            <line data-chart-grid-line x1="50" y1="163.75" x2="725" y2="163.75" class="stroke-neutral-200/70 dark:stroke-neutral-700/70" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+                                            <line data-chart-grid-line x1="50" y1="205" x2="725" y2="205" class="stroke-neutral-200 dark:stroke-neutral-700" stroke-width="1" vector-effect="non-scaling-stroke"></line>
 
                                             {{-- Forecast horizon wash keeps the two time regions legible without relying on line color. --}}
                                             <rect
@@ -708,15 +708,15 @@
                                             <path x-show="showActual" x-bind:d="displayHistoricalAreaPath()" fill="url(#dashboard-historical-area)"></path>
                                             <path x-show="showForecast" x-bind:d="displayForecastAreaPath()" fill="url(#dashboard-forecast-area)"></path>
 
-                                            {{-- Recorded demand (solid blue) --}}
-                                            <path x-show="showActual" x-bind:d="seriesPath(displayHistoricalRenderPoints())" fill="none" stroke="#1c75f5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+                                            {{-- Recorded demand (solid primary green) --}}
+                                            <path x-show="showActual" x-bind:d="seriesPath(displayHistoricalRenderPoints())" fill="none" stroke="var(--hims-primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
 
                                             {{-- AI Forecast Line (Dashed Violet) --}}
                                             <path x-show="showForecast" x-bind:d="seriesPath(chartLinePoints(displayForecastRenderPoints(), 725))" fill="none" stroke="#8b5cf6" stroke-width="3" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
 
                                             {{-- Historical Data Markers --}}
                                             <template x-for="(point, index) in displayHistoricalPoints()" x-bind:key="`hist-${index}`">
-                                                <circle x-show="showActual" x-bind:cx="point.x" x-bind:cy="point.y" r="3" fill="#1c75f5" fill-opacity="0.6" vector-effect="non-scaling-stroke"></circle>
+                                                <circle x-show="showActual" x-bind:cx="point.x" x-bind:cy="point.y" r="3" fill="var(--hims-primary)" fill-opacity="0.6" vector-effect="non-scaling-stroke"></circle>
                                             </template>
 
                                             {{-- Forecast Point Markers --}}
@@ -775,14 +775,14 @@
                                                         </g>
                                                     </template>
 
-                                                    {{-- Historical point bead (Blue) --}}
+                                                    {{-- Historical point bead (Primary green) --}}
                                                     <template x-if="!activePoint.isFuture">
                                                         <g>
                                                             <circle
                                                                 x-bind:cx="activePoint.x"
                                                                 x-bind:cy="activePoint.y"
                                                                 r="11"
-                                                                fill="#1c75f5"
+                                                                fill="var(--hims-primary)"
                                                                 fill-opacity="0.25"
                                                                 class="animate-pulse"
                                                             ></circle>
@@ -790,7 +790,7 @@
                                                                 x-bind:cx="activePoint.x"
                                                                 x-bind:cy="activePoint.y"
                                                                 r="5"
-                                                                stroke="#1c75f5"
+                                                                stroke="var(--hims-primary)"
                                                                 stroke-width="2.5"
                                                                 vector-effect="non-scaling-stroke"
                                                                 class="cursor-grab active:cursor-grabbing fill-white dark:fill-neutral-900"
@@ -799,7 +799,7 @@
                                                                 x-bind:cx="activePoint.x"
                                                                 x-bind:cy="activePoint.y"
                                                                 r="2"
-                                                                fill="#1c75f5"
+                                                                fill="var(--hims-primary)"
                                                                 vector-effect="non-scaling-stroke"
                                                             ></circle>
                                                         </g>

@@ -122,8 +122,8 @@ async function fetchDrivingRoute(pickup, dropoff) {
 
 function createPinIcon(type) {
     const isPickup = type === 'pickup';
-    const bg = isPickup ? '#059669' : '#1d4ed8';
-    const ring = isPickup ? 'rgba(16, 185, 129, 0.28)' : 'rgba(59, 130, 246, 0.28)';
+    const bg = isPickup ? '#15803d' : '#316fa0';
+    const ring = isPickup ? 'rgba(21, 128, 61, 0.28)' : 'rgba(49, 111, 160, 0.28)';
     const label = isPickup ? 'P' : 'H';
 
     return L.divIcon({
@@ -266,14 +266,14 @@ export function registerPickupRouteMap(Alpine) {
             if (roadRoute) {
                 // MoveIt / Angkas-style glowing road polyline
                 L.polyline(roadRoute.latLngs, {
-                    color: '#10b981',
+                    color: '#71d692',
                     weight: 8,
-                    opacity: 0.25,
+                    opacity: 0.3,
                     lineCap: 'round',
                 }).addTo(this.layerGroup);
 
                 L.polyline(roadRoute.latLngs, {
-                    color: '#059669',
+                    color: '#15803d',
                     weight: 4,
                     opacity: 0.95,
                     lineCap: 'round',
@@ -288,7 +288,7 @@ export function registerPickupRouteMap(Alpine) {
                         [pickup.lat, pickup.lng],
                         [HOSPITAL_COORDS.lat, HOSPITAL_COORDS.lng],
                     ],
-                    { color: '#059669', weight: 3.5, dashArray: '6 8', opacity: 0.9 }
+                    { color: '#15803d', weight: 3.5, dashArray: '6 8', opacity: 0.9 }
                 ).addTo(this.layerGroup);
 
                 this.distanceText = `~${km.toFixed(1)} km`;

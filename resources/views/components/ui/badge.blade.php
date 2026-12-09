@@ -67,11 +67,11 @@
     $key = $variant ?? ($map[strtolower((string) $status)] ?? 'neutral');
     // Contrast checked against white and dark backgrounds:
     $styles = [
-        'success' => 'bg-success-50 dark:bg-emerald-950/60 text-success-700 dark:text-emerald-300 ring-success-600/20 dark:ring-emerald-500/30',
-        'warning' => 'bg-warning-50 dark:bg-amber-950/60 text-warning-700 dark:text-amber-300 ring-warning-600/20 dark:ring-amber-500/30',
-        'danger' => 'bg-danger-50 dark:bg-rose-950/60 text-danger-700 dark:text-rose-300 ring-danger-600/20 dark:ring-rose-500/30',
-        'primary' => 'bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 ring-primary-600/20 dark:ring-primary-500/30',
-        'neutral' => 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 ring-neutral-500/20 dark:ring-neutral-700',
+        'success' => 'bg-success-50 dark:bg-success-800 text-success-700 dark:text-success-300 ring-success-600/20 dark:ring-success-400/25',
+        'warning' => 'bg-warning-50 dark:bg-warning-900 text-warning-700 dark:text-warning-300 ring-warning-600/20 dark:ring-warning-400/25',
+        'danger' => 'bg-danger-50 dark:bg-danger-900 text-danger-700 dark:text-danger-300 ring-danger-600/20 dark:ring-danger-400/25',
+        'primary' => 'bg-primary-50 dark:bg-primary-900 text-primary-600 dark:text-primary-400 ring-primary-600/20 dark:ring-primary-400/25',
+        'neutral' => 'bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 ring-neutral-200 dark:ring-neutral-700',
     ];
 
     $semanticIcons = [

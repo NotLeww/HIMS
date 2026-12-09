@@ -7,9 +7,9 @@
         x-show="!sidebarOpen"
         x-cloak
         x-on:click="sidebarOpen = !sidebarOpen"
-        class="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 lg:h-9 lg:w-9
-               dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100
-               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        class="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-neutral-500 hover:bg-primary-50 hover:text-primary-600 lg:h-9 lg:w-9
+               dark:text-neutral-400 dark:hover:bg-primary-900 dark:hover:text-primary-400
+               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 dark:focus-visible:ring-primary-400"
         :aria-expanded="sidebarOpen ? 'true' : 'false'"
         aria-controls="primary-navigation"
         title="Toggle navigation"
@@ -63,10 +63,10 @@
                 x-bind:aria-expanded="open"
                 x-bind:aria-activedescendant="activeIndex >= 0 ? `global-search-item-${activeIndex}` : null"
                 placeholder="Search items, SKU, barcode..."
-                class="min-h-11 w-full rounded-md border border-neutral-300 bg-neutral-50 py-2 pl-9 pr-10 text-base lg:min-h-0 lg:text-sm
-                       placeholder:text-neutral-400 focus:bg-white focus:border-primary-500
-                       focus:ring-2 focus:ring-primary-500/30
-                       dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:bg-neutral-900
+                class="min-h-11 w-full rounded-md border border-neutral-200 bg-neutral-50 py-2 pl-9 pr-10 text-base lg:min-h-0 lg:text-sm
+                       placeholder:text-neutral-500 focus:bg-white focus:border-primary-600
+                       focus:ring-2 focus:ring-primary-600/20
+                       dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-100 dark:placeholder:text-neutral-400 dark:focus:bg-neutral-900 dark:focus:border-primary-400 dark:focus:ring-primary-400/25
                        [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
             />
             {{-- Clear button --}}
@@ -335,9 +335,9 @@
             type="button"
             x-on:click="open = !open; if (open) refresh();"
             class="relative flex h-11 w-11 items-center justify-center rounded-md text-neutral-500 transition sm:h-9 sm:w-9
-                   hover:bg-neutral-100 hover:text-neutral-900
-                   dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100
-                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                   hover:bg-primary-50 hover:text-primary-600
+                   dark:text-neutral-400 dark:hover:bg-primary-900 dark:hover:text-primary-400
+                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 dark:focus-visible:ring-primary-400"
             :aria-expanded="open ? 'true' : 'false'"
             aria-controls="notification-panel"
             aria-haspopup="dialog"
@@ -347,7 +347,7 @@
             <span x-show="unreadCount > 0"
                   x-cloak
                   class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full
-                         border-2 border-white dark:border-neutral-900 bg-rose-600 px-1 text-[10px] font-bold leading-none text-white"
+                         border-2 border-white dark:border-neutral-900 bg-danger-500 px-1 text-[10px] font-bold leading-none text-white"
                   x-text="unreadCount > 99 ? '99+' : unreadCount"
                   aria-hidden="true">
                 {{ $topbarUnreadCount > 99 ? '99+' : $topbarUnreadCount }}
@@ -429,8 +429,8 @@
         <button
             type="button"
             x-on:click="open = !open"
-            class="flex min-h-11 items-center gap-2.5 rounded-lg p-1.5 pr-2 transition hover:bg-neutral-100 dark:hover:bg-neutral-800 sm:min-h-9
-                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            class="flex min-h-11 items-center gap-2.5 rounded-lg p-1.5 pr-2 transition hover:bg-primary-50 dark:hover:bg-primary-900 sm:min-h-9
+                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 dark:focus-visible:ring-primary-400"
             :aria-expanded="open ? 'true' : 'false'"
             aria-haspopup="menu"
         >
@@ -463,7 +463,7 @@
             </div>
 
             <a href="{{ route('profile.edit') }}" role="menuitem"
-               class="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+               class="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-primary-50 dark:hover:bg-primary-900">
                 <x-ui.icon name="user-circle" class="w-4 h-4 text-neutral-400" />
                 {{ Auth::user()?->isAdministrator() ? 'Account settings' : 'Profile settings' }}
             </a>

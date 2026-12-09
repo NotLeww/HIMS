@@ -22,7 +22,7 @@
     x-data
     x-on:click="$store.theme.toggle()"
     {{ $attributes->merge([
-        'class' => 'relative flex items-center justify-center rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ' . ($showLabel ? 'px-3 py-1.5 gap-2 w-auto' : $sizeClasses),
+        'class' => 'relative flex items-center justify-center rounded-lg text-neutral-500 hover:text-primary-600 hover:bg-primary-50 dark:text-neutral-400 dark:hover:text-primary-400 dark:hover:bg-primary-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 dark:focus-visible:ring-primary-400 ' . ($showLabel ? 'px-3 py-1.5 gap-2 w-auto' : $sizeClasses),
     ]) }}
     :aria-label="$store.theme?.isDark ? 'Switch to light theme' : 'Switch to dark theme'"
     :title="$store.theme?.isDark ? 'Switch to light theme' : 'Switch to dark theme'"

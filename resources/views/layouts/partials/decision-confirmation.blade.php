@@ -1,6 +1,6 @@
 <dialog
     data-decision-confirmation
-    class="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-0 text-neutral-800 dark:text-neutral-200 shadow-xl backdrop:bg-neutral-900/50 dark:backdrop:bg-black/70"
+    class="m-auto w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-0 text-neutral-900 dark:text-neutral-100 shadow-xl backdrop:bg-[#0a2116]/50 dark:backdrop:bg-[#05100b]/75"
     role="dialog"
     aria-modal="true"
     aria-labelledby="decision-confirmation-title"
