@@ -194,14 +194,14 @@
             <div class="mt-3 flex items-baseline gap-1.5 min-w-0">
                 <span
                     x-show="!inventoryValueHidden"
-                    class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight tabular-nums text-neutral-950 dark:text-white truncate"
+                    class="min-w-0 max-w-full break-words text-2xl sm:text-3xl lg:text-xl xl:text-2xl 2xl:text-3xl font-black leading-tight tracking-tight tabular-nums text-neutral-950 dark:text-white"
                     data-stat-value
                 >₱{{ number_format($totalInventoryValue, 2) }}</span>
                 <span
                     x-show="inventoryValueHidden"
                     x-cloak
                     aria-hidden="true"
-                    class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight tabular-nums text-neutral-400 dark:text-neutral-500 select-none"
+                    class="min-w-0 max-w-full break-words text-2xl sm:text-3xl lg:text-xl xl:text-2xl 2xl:text-3xl font-black leading-tight tracking-tight tabular-nums text-neutral-400 dark:text-neutral-500 select-none"
                     data-stat-masked
                 >₱ ••••••••</span>
                 <span x-show="inventoryValueHidden" x-cloak class="sr-only">Inventory value hidden</span>
