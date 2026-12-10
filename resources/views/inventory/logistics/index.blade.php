@@ -476,26 +476,24 @@
                                     @endif
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border border-neutral-200/80 dark:border-neutral-700/80">
+                                    <p class="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors" title="{{ $doc->title }}">
+                                        {{ $doc->title }}
+                                    </p>
+                                    <div class="mt-1 flex min-w-0 items-center gap-1.5">
+                                        <span class="inline-flex shrink-0 items-center rounded border border-neutral-200/80 bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-700 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-300">
                                             {{ $doc->document_type->abbreviation() }}
                                         </span>
-                                        <p class="truncate text-xs font-semibold text-neutral-900 dark:text-neutral-100 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors" title="{{ $doc->title }}">
-                                            {{ $doc->title }}
-                                        </p>
-                                    </div>
-                                    <div class="mt-1 flex items-center gap-1.5 text-[10px] text-neutral-500 dark:text-neutral-400">
                                         @if($supplier)
-                                            <span class="truncate max-w-[130px] font-medium text-neutral-700 dark:text-neutral-300" title="{{ $supplier->name }}">
+                                            <span class="min-w-0 truncate text-[10px] font-medium text-neutral-700 dark:text-neutral-300" title="{{ $supplier->name }}">
                                                 {{ $supplier->name }}
                                             </span>
-                                            <span>•</span>
                                         @endif
-                                        <span class="font-mono">{{ $doc->tracking_number }}</span>
-                                        <span>•</span>
-                                        <span>v{{ $doc->version_number }}</span>
                                     </div>
-                                    <div class="mt-1.5 flex items-center gap-2 text-[10px]">
+                                    <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[10px] text-neutral-500 dark:text-neutral-400">
+                                        <span class="min-w-0 break-words font-mono" title="{{ $doc->tracking_number }}">{{ $doc->tracking_number }}</span>
+                                        <span class="whitespace-nowrap">v{{ $doc->version_number }}</span>
+                                    </div>
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px]">
                                         @if($doc->isVerified())
                                             <span class="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
                                                 <x-ui.icon name="check-circle" class="h-3.5 w-3.5 shrink-0" /> Verified SHA-256
@@ -505,7 +503,7 @@
                                                 <x-ui.icon name="clock" class="h-3.5 w-3.5 shrink-0" /> Pending Audit
                                             </span>
                                         @endif
-                                        <span class="text-neutral-400 dark:text-neutral-500">• {{ number_format($doc->file_size_bytes / 1024, 1) }} KB</span>
+                                        <span class="text-neutral-500 dark:text-neutral-400">{{ number_format($doc->file_size_bytes / 1024, 1) }} KB</span>
                                     </div>
                                 </div>
                                 <a
