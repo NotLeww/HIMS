@@ -480,7 +480,7 @@
                                         {{ $doc->title }}
                                     </p>
                                     <div class="mt-1 flex min-w-0 items-center gap-1.5">
-                                        <span class="inline-flex shrink-0 items-center rounded border border-neutral-200/80 bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-700 dark:border-neutral-700/80 dark:bg-neutral-800 dark:text-neutral-300">
+                                        <span class="inline-flex shrink-0 items-center rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300" title="{{ $doc->document_type->label() }}" aria-label="Document type: {{ $doc->document_type->label() }}">
                                             {{ $doc->document_type->abbreviation() }}
                                         </span>
                                         @if($supplier)
