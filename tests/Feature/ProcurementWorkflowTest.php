@@ -23,6 +23,7 @@ use App\Services\Inventory\GoodsReceiptService;
 use App\Services\Inventory\QualityControlService;
 use App\Services\Warehouse\WarehouseTaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 /**
@@ -42,6 +43,7 @@ use Tests\TestCase;
 class ProcurementWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     private function procurementOfficer(): User
     {
@@ -406,6 +408,8 @@ class ProcurementWorkflowTest extends TestCase
             'requested_at' => now(),
         ]);
 
+        $this->ensureDockShipment($purchaseOrder);
+
         $this->actingAs($this->procurementOfficer())
             ->get('/inventory/purchases')
             ->assertStatus(200)
@@ -479,6 +483,7 @@ class ProcurementWorkflowTest extends TestCase
 
         $this->assertSame(0, $item->fresh()->quantity_on_hand);
         $grn = app(GoodsReceiptService::class)->receiveOrder($purchaseOrder, [
+            'shipment_id' => $this->ensureDockShipment($purchaseOrder)->id,
             'lines' => [['po_line_id' => $line->id, 'received_quantity' => 500,
                 'item_condition' => 'good', 'batch_number' => 'LOT-PROC-500', 'expiry_date' => now()->addYear()->toDateString()]],
         ], $operator);
@@ -561,6 +566,7 @@ class ProcurementWorkflowTest extends TestCase
 
         $officer = $this->procurementOfficer();
         $payload = ['receipt_key' => 'same-delivery', 'packing_slip_number' => 'PS-SAME',
+            'shipment_id' => $this->ensureDockShipment($purchaseOrder)->id,
             'lines' => [['po_line_id' => $line->id, 'received_quantity' => 500,
                 'item_condition' => 'good', 'batch_number' => 'LOT-PROC-DUP', 'expiry_date' => now()->addYear()->toDateString()]]];
         $first = app(GoodsReceiptService::class)->receiveOrder($purchaseOrder, $payload, $officer);

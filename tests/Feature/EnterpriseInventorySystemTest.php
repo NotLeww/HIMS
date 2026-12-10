@@ -28,11 +28,13 @@ use App\Services\Inventory\TransferService;
 use App\Services\InventoryAutomationService;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 class EnterpriseInventorySystemTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     private function createWarehouseStaff(): User
     {
@@ -119,6 +121,7 @@ class EnterpriseInventorySystemTest extends TestCase
         // 1. Rejection of delivery exceeding +5% tolerance cap (ordered 100, receiving 106 -> +6%)
         try {
             $receiptService->receiveOrder($po, [
+                'shipment_id' => $this->ensureDockShipment($po, 106)->id,
                 'carrier_name' => 'Air21 Logistics',
                 'waybill_number' => 'WB-99881',
                 'lines' => [
@@ -136,6 +139,7 @@ class EnterpriseInventorySystemTest extends TestCase
 
         // 2. Delivery within the approved balance (ordered 100, receiving 100)
         $grn = $receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Air21 Logistics',
             'waybill_number' => 'WB-99881',
             'packing_slip_number' => 'PS-44321',
@@ -211,6 +215,7 @@ class EnterpriseInventorySystemTest extends TestCase
 
         $receiptService = app(GoodsReceiptService::class);
         $grn = $receiptService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Air21 Logistics',
             'lines' => [
                 [

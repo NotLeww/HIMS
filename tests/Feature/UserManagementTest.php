@@ -1368,9 +1368,9 @@ class UserManagementTest extends TestCase
             ->assertSee('placeholder="09XXXXXXXXX"', false)
             ->assertDontSee('name="name"', false);
         $createContent = $createResponse->getContent();
-        $createNameFieldCount = collect(['surname', 'first_name', 'middle_name'])
-            ->sum(fn (string $field): int => substr_count($createContent, 'name="'.$field.'"'));
-        $this->assertSame($createNameFieldCount, substr_count($createContent, 'data-name-part-input='));
+        foreach (['surname', 'first_name', 'middle_name'] as $field) {
+            $this->assertMatchesRegularExpression('/<input(?=[^>]*name="'.$field.'")(?=[^>]*data-name-part-input=)[^>]*>/s', $createContent);
+        }
         $createResponse->assertSee('x-on:input="sanitizeNamePart($event)"', false);
 
         $editResponse = $this->actingAs($admin)->get("/admin/users/{$staff->id}/edit");
@@ -1391,34 +1391,33 @@ class UserManagementTest extends TestCase
             ->assertSee('value="'.e($staff->department).'" selected', false)
             ->assertSee('value="'.$staff->role->value.'"', false);
         $editContent = $editResponse->getContent();
-        $editNameFieldCount = collect(['surname', 'first_name', 'middle_name'])
-            ->sum(fn (string $field): int => substr_count($editContent, 'name="'.$field.'"'));
-        $this->assertSame(3, $editNameFieldCount);
-        $this->assertSame($editNameFieldCount, substr_count($editContent, 'data-name-part-input='));
+        foreach (['surname', 'first_name', 'middle_name'] as $field) {
+            $this->assertMatchesRegularExpression('/<input(?=[^>]*name="'.$field.'")(?=[^>]*data-name-part-input=)[^>]*>/s', $editContent);
+        }
     }
 
     public function test_add_user_uses_a_modal_and_reopens_after_validation_failure(): void
     {
-        $admin = $this->admin();
+        $admin = User::factory()->superAdministrator()->create();
 
-        $this->actingAs($admin)->get(route('admin.users.index'))
+        $this->actingAs($admin)->get(route('super-admin.users.index'))
             ->assertOk()
             ->assertSee("\$dispatch('open-modal', 'create-user-modal')", false)
             ->assertSee('create-user-modal')
-            ->assertSee('action="'.route('admin.users.store').'"', false);
+            ->assertSee('action="'.route('super-admin.users.store').'"', false);
 
-        $this->get(route('admin.users.create'))
+        $this->get(route('super-admin.users.create'))
             ->assertOk()
             ->assertSee("\$nextTick(() => \$dispatch('open-modal', 'create-user-modal'))", false);
 
-        $this->from(route('admin.users.index'))->post(route('admin.users.store'), [
+        $this->from(route('super-admin.users.index'))->post(route('super-admin.users.store'), [
             'form_context' => 'create_user',
             'surname' => 'Modal',
             'email' => 'modal.user@djnrmhs.test',
-        ])->assertRedirect(route('admin.users.index'))
+        ])->assertRedirect(route('super-admin.users.index'))
             ->assertSessionHasErrors(['first_name', 'role', 'department', 'phone']);
 
-        $this->get(route('admin.users.index'))
+        $this->get(route('super-admin.users.index'))
             ->assertOk()
             ->assertSee("\$nextTick(() => \$dispatch('open-modal', 'create-user-modal'))", false)
             ->assertSee('value="Modal"', false)

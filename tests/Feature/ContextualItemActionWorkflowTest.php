@@ -363,6 +363,7 @@ class ContextualItemActionWorkflowTest extends TestCase
 
         $response = $this->actingAs($user)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency Department',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'justification' => 'Ward replenishments',
             'lines' => [

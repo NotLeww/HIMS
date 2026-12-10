@@ -144,6 +144,7 @@ class BackNavigationCacheProtectionTest extends TestCase
 
     public function test_session_inactivity_expiration_responses_include_no_store_headers(): void
     {
+        config()->set('session.lifetime', 1);
         $user = User::factory()->warehouseStaff()->create();
 
         $response = $this

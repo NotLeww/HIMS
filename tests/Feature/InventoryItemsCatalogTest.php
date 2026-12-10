@@ -519,7 +519,7 @@ class InventoryItemsCatalogTest extends TestCase
         $this->assertStringContainsString('max-w-none', $content);
 
         // 2. Verify balanced table columns with appropriate min-width and wrapping control
-        $this->assertStringContainsString('min-w-[280px]', $content);
+        $this->assertStringContainsString('min-w-[260px] lg:min-w-[320px]', $content);
         $this->assertStringContainsString('font-mono', $content);
         $this->assertStringContainsString('whitespace-nowrap', $content);
 

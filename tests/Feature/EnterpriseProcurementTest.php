@@ -261,7 +261,8 @@ class EnterpriseProcurementTest extends TestCase
             ->assertOk()
             ->assertSee('showRfqForm: false', false)
             ->assertSee('Create standalone RFQ')
-            ->assertSee('<option value="'.$item->id.'">Selected PR Item (SELECTED-PR-01)</option>', false);
+            ->assertSee('Selected PR Item (SELECTED-PR-01)')
+            ->assertSee('value="'.$item->id.'" data-guidance=', false);
 
         $this->actingAs($manager)
             ->get(route('inventory.purchases', ['tab' => 'sourcing_rfqs', 'purchase_request_id' => $purchaseRequest->id]))

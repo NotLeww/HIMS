@@ -324,7 +324,7 @@ class NotificationWorkflowAuditTest extends TestCase
         $this->assertSame(1, $warehouseReceiver->notifications()->count());
         $shipNotice = $warehouseReceiver->notifications()->first();
         $this->assertSame(NotificationDestination::GoodsReceipt->value, $shipNotice->data['destination']);
-        $this->assertSame('Advance shipping notice (ASN) received', $shipNotice->data['title']);
+        $this->assertSame('Advance ship notice (ASN) ready for pickup', $shipNotice->data['title']);
 
         // 4. Discrepancy reported on delivery
         $item = InventoryItem::create([

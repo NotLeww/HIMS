@@ -23,6 +23,7 @@ use App\Services\InventoryReportService;
 use App\Services\Warehouse\WarehouseTaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,7 @@ use Tests\TestCase;
 class InventoryReportTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     private function reader(): User
     {
@@ -280,23 +282,15 @@ class InventoryReportTest extends TestCase
     /**
      * The gate moved from InventoryController to ReportController when the
      * screen was split out, so assert it followed rather than assuming it did.
-     * Every role holds view_reports on purpose — see UserRole::permissions(),
-     * "a storeroom nobody can look into is useless" — so the meaningful
-     * assertion is that each one reaches the screen.
+     * Access follows ViewReports: finance and supplier roles are excluded,
+     * while operational and observer roles can read the report.
      */
-    public function test_every_signed_in_role_may_read_the_report(): void
+    public function test_only_roles_with_report_permission_may_read_the_report(): void
     {
         foreach (UserRole::cases() as $role) {
-            if ($role->isSupplier()) {
-                $this->assertFalse($role->grants(Permission::ViewReports));
-                continue;
-            }
-
-            $this->assertTrue($role->grants(Permission::ViewReports));
-
             $this->actingAs(User::factory()->create(['role' => $role]))
                 ->get('/inventory/reports')
-                ->assertStatus(200);
+                ->assertStatus($role->grants(Permission::ViewReports) ? 200 : 403);
         }
     }
 
@@ -709,6 +703,7 @@ class InventoryReportTest extends TestCase
         $this->assertSame(0, $item->fresh()->quantity_on_hand);
 
         $grn = app(GoodsReceiptService::class)->receiveOrder($purchaseOrder, [
+            'shipment_id' => $this->ensureDockShipment($purchaseOrder)->id,
             'lines' => [['po_line_id' => $poLine->id, 'received_quantity' => 500,
                 'item_condition' => 'good', 'batch_number' => 'LOT-N95-REPORT', 'expiry_date' => now()->addYear()->toDateString()]],
         ], $operator);

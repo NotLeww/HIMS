@@ -119,6 +119,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
         // Test with zero quantity
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Pediatrics',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 [
@@ -133,6 +134,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
         // Test with negative quantity
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Pediatrics',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 [
@@ -187,6 +189,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Intensive Care Unit (ICU)',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'urgent',
             'justification' => 'Urgent post-op replenishment',
             'lines' => [
@@ -222,6 +225,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 10],
@@ -245,6 +249,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($manager)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 10],
@@ -277,6 +282,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 25],
@@ -313,6 +319,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Surgery',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 10],
@@ -352,6 +359,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 20],
@@ -515,6 +523,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Outpatient Department',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'urgent',
             'justification' => 'Weekly clinic supply',
             'lines' => [
@@ -774,6 +783,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency Department',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'justification' => 'Multi-item replenishment with AI suggestions',
             'lines' => [
@@ -852,6 +862,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Cardiology & Endocrinology Clinic',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 [
@@ -945,6 +956,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
         // Attempt to submit Emergency with OR's Cost Center
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'cost_center_id' => $orCostCenter->id, // Mismatched cost center!
             'urgency' => 'routine',
             'lines' => [
@@ -972,6 +984,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
         // Central Supply has no Cost Center configured
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Central Supply',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 5, 'clinical_justification' => 'Supply room replenishment'],
@@ -999,6 +1012,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
         // Case 1 & 5: Department 'Emergency' submitted without cost_center_id
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 20, 'clinical_justification' => 'Emergency triage stock'],
@@ -1022,6 +1036,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
         // Valid Operating Room submission with explicit valid matching cost_center_id
         $response = $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Operating Room (OR)',
+            'delivery_method' => 'department_pickup',
             'cost_center_id' => $orCostCenter->id,
             'urgency' => 'routine',
             'lines' => [
@@ -1046,6 +1061,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'urgent',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 25, 'clinical_justification' => 'Trauma bay reserve'],
@@ -1088,6 +1104,7 @@ class MaterialRequisitionWorkflowTest extends TestCase
 
         $this->actingAs($requester)->post(route('inventory.requisitions.store'), [
             'department' => 'Emergency',
+            'delivery_method' => 'department_pickup',
             'urgency' => 'routine',
             'lines' => [
                 ['item_id' => $item->id, 'requested_quantity' => 10, 'clinical_justification' => 'Clinical replenishment'],

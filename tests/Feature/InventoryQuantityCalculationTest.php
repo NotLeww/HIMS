@@ -24,11 +24,13 @@ use App\Services\Logistics\InspectionAcceptanceService;
 use App\Services\Warehouse\WarehouseTaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 class InventoryQuantityCalculationTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     private User $manager;
 
@@ -304,6 +306,7 @@ class InventoryQuantityCalculationTest extends TestCase
 
         // First receipt: 1 pack (100 base units)
         $grn1 = $grnService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Courier 1',
             'lines' => [
                 ['po_line_id' => $poLine->id, 'received_quantity' => 1, 'item_condition' => 'good'],
@@ -331,6 +334,7 @@ class InventoryQuantityCalculationTest extends TestCase
 
         // Second receipt: 2 packs (200 base units)
         $grn2 = $grnService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Courier 2',
             'lines' => [
                 ['po_line_id' => $poLine->id, 'received_quantity' => 2, 'item_condition' => 'good'],
@@ -351,6 +355,7 @@ class InventoryQuantityCalculationTest extends TestCase
 
         // Third receipt: final 1 pack (100 base units)
         $grn3 = $grnService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'Courier 3',
             'lines' => [
                 ['po_line_id' => $poLine->id, 'received_quantity' => 1, 'item_condition' => 'good'],
@@ -423,6 +428,7 @@ class InventoryQuantityCalculationTest extends TestCase
             ->assertRedirect(route('inventory.receiving.index', ['purchase_order_id' => $po->id]));
         try {
             app(GoodsReceiptService::class)->receiveOrder($po, [
+                'shipment_id' => $this->ensureDockShipment($po)->id,
                 'lines' => [['po_line_id' => $po->lines()->firstOrFail()->id, 'received_quantity' => 4, 'item_condition' => 'good']],
             ], $this->manager);
             $this->fail('Cancelled purchase order was received.');
@@ -448,7 +454,7 @@ class InventoryQuantityCalculationTest extends TestCase
         $po = $this->createApprovedPO($item, 4, 'pack', 100);
 
         $line = $po->lines()->firstOrFail();
-        $payload = ['receipt_key' => 'blood-lancet-delivery', 'lines' => [[
+        $payload = ['shipment_id' => $this->ensureDockShipment($po)->id, 'receipt_key' => 'blood-lancet-delivery', 'lines' => [[
             'po_line_id' => $line->id, 'received_quantity' => 4, 'item_condition' => 'good',
         ]]];
         $first = app(GoodsReceiptService::class)->receiveOrder($po, $payload, $this->manager);
@@ -546,6 +552,7 @@ class InventoryQuantityCalculationTest extends TestCase
 
         $grnService = app(GoodsReceiptService::class);
         $grn = $grnService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'FastLogistics',
             'lines' => [
                 [
@@ -586,6 +593,7 @@ class InventoryQuantityCalculationTest extends TestCase
         // Exceeding +5% tolerance: ordered 10, max allowed 11, trying to receive 15
         $this->expectException(ValidationException::class);
         $grnService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [
                 ['po_line_id' => $po->lines->first()->id, 'received_quantity' => 15],
             ],
@@ -600,6 +608,7 @@ class InventoryQuantityCalculationTest extends TestCase
         $item = $line->item;
         $quantity ??= $line->remainingQuantity();
         $grn = app(GoodsReceiptService::class)->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [[
                 'po_line_id' => $line->id,
                 'received_quantity' => $quantity,

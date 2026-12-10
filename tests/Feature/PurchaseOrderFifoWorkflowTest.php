@@ -26,11 +26,13 @@ use App\Services\InventoryAutomationService;
 use App\Services\Warehouse\WarehouseTaskService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 class PurchaseOrderFifoWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     private User $manager;
 
@@ -893,6 +895,7 @@ class PurchaseOrderFifoWorkflowTest extends TestCase
         $this->assertEquals(200, $item->fresh()->quantity_on_hand);
 
         $grn = app(GoodsReceiptService::class)->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'lines' => [[
                 'po_line_id' => $poLine->id,
                 'received_quantity' => 4,
@@ -1042,6 +1045,7 @@ class PurchaseOrderFifoWorkflowTest extends TestCase
         ]);
 
         $grn = app(GoodsReceiptService::class)->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'received_at' => Carbon::today()->toDateString(),
             'lines' => [[
                 'po_line_id' => $poLine->id,
@@ -1096,6 +1100,7 @@ class PurchaseOrderFifoWorkflowTest extends TestCase
         ]);
 
         $payload = [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'receipt_key' => 'dup-date-test',
             'waybill_number' => 'WB-DUP-TEST',
             'lines' => [['po_line_id' => $poLine->id, 'received_quantity' => 10,
@@ -1580,6 +1585,7 @@ class PurchaseOrderFifoWorkflowTest extends TestCase
 
         $grnService = app(GoodsReceiptService::class);
         $grn = $grnService->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'carrier_name' => 'FastLogistics',
             'lines' => [
                 [

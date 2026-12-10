@@ -134,9 +134,10 @@ class LoadingIndicatorTest extends TestCase
         $styles = file_get_contents(resource_path('css/app.css'));
 
         $this->assertStringContainsString(
-            '@apply absolute inset-0 bg-neutral-950/40;',
+            'background-color: rgb(10 33 22 / 0.48);',
             $styles,
         );
+        $this->assertStringContainsString('@apply absolute inset-0;', $styles);
     }
 
     public function test_procurement_tabs_show_inline_loading_and_retry_states(): void

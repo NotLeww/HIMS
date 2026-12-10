@@ -19,11 +19,13 @@ use App\Services\Warehouse\WarehouseTaskService;
 use Database\Seeders\InventoryDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 class InventoryModuleTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     public function test_inventory_dashboard_is_accessible_to_authenticated_user(): void
     {
@@ -78,8 +80,8 @@ class InventoryModuleTest extends TestCase
         $response->assertSee('Staff Dashboard');
         $response->assertSee('PO-DASH-001');
         $response->assertSee('Surgical Gloves (Large)');
-        // Alert sweep flags the gloves; the badge renders the enum label.
-        $response->assertSee('Low Stock');
+        // The dashboard uses sentence-case labels in its live alert summary.
+        $response->assertSee('Low stock');
         $response->assertSee('Stock Out');
     }
 
@@ -242,6 +244,7 @@ class InventoryModuleTest extends TestCase
         $response->assertRedirect(route('inventory.receiving.index', ['purchase_order_id' => $purchaseOrder->id]));
         $this->assertSame(10, $item->fresh()->quantity_on_hand);
         $grn = app(GoodsReceiptService::class)->receiveOrder($purchaseOrder, [
+            'shipment_id' => $this->ensureDockShipment($purchaseOrder)->id,
             'lines' => [['po_line_id' => $line->id, 'received_quantity' => 5,
                 'item_condition' => 'good', 'batch_number' => 'LOT-BAND-001', 'expiry_date' => now()->addYear()->toDateString()]],
         ], $user);

@@ -20,11 +20,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Mockery\MockInterface;
 use RuntimeException;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 class PurchaseOrderWorkspaceTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     public function test_procurement_tabs_query_and_render_only_the_selected_workspace(): void
     {
@@ -1148,6 +1150,8 @@ class PurchaseOrderWorkspaceTest extends TestCase
             'unit_price' => 100, 'total_line_amount' => 1000,
             'purchase_unit' => 'piece', 'conversion_factor' => 1,
         ]);
+
+        $this->ensureDockShipment($po);
 
         $receiveResponse = $this->actingAs($manager)->get('/inventory/receiving');
         $receiveResponse->assertOk()

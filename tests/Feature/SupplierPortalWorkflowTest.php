@@ -328,24 +328,21 @@ class SupplierPortalWorkflowTest extends TestCase
         $this->assertDatabaseHas('purchase_order_acknowledgements', ['purchase_order_id' => $po->id, 'supplier_id' => $supplierA->id, 'response' => 'accepted']);
 
         $this->actingAs($operationsA)->post(route('supplier.orders.asns.store', $po), [
-            'shipment_number' => 'ASN-FUTURE-DISPATCH', 'carrier_name' => 'Internal Carrier', 'dispatch_date' => today()->addDay()->toDateString(),
-            'estimated_delivery_date' => today()->addDays(2)->toDateString(),
+            'estimated_delivery_date' => today()->subDay()->toDateString(),
             'lines' => [['po_line_id' => $line->id, 'quantity' => 8]],
-        ])->assertSessionHasErrors('dispatch_date');
-        $this->assertDatabaseMissing('shipments', ['shipment_number' => 'ASN-FUTURE-DISPATCH']);
+        ])->assertSessionHasErrors('estimated_delivery_date');
+        $this->assertDatabaseCount('shipments', 0);
 
         $this->actingAs($operationsA)->post(route('supplier.orders.asns.store', $po), [
-            'shipment_number' => 'ASN-DUPLICATE-LINE', 'carrier_name' => 'Internal Carrier', 'dispatch_date' => today()->toDateString(),
             'estimated_delivery_date' => today()->addDay()->toDateString(),
             'lines' => [
                 ['po_line_id' => $line->id, 'quantity' => 4],
                 ['po_line_id' => $line->id, 'quantity' => 4],
             ],
         ])->assertSessionHasErrors('lines.0.po_line_id');
-        $this->assertDatabaseMissing('shipments', ['shipment_number' => 'ASN-DUPLICATE-LINE']);
+        $this->assertDatabaseCount('shipments', 0);
 
         $this->actingAs($operationsA)->post(route('supplier.orders.asns.store', $po), [
-            'shipment_number' => 'ASN-PORTAL-001', 'carrier_name' => 'Internal Carrier', 'dispatch_date' => today()->toDateString(),
             'estimated_delivery_date' => today()->addDay()->toDateString(), 'sscc' => '123456789012345678',
             'lines' => [['po_line_id' => $line->id, 'quantity' => 8, 'lot_number' => 'LOT-A']],
         ])->assertRedirect();

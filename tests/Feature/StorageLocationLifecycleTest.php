@@ -27,11 +27,13 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CreatesDockShipment;
 use Tests\TestCase;
 
 class StorageLocationLifecycleTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesDockShipment;
 
     private User $superAdmin;
 
@@ -49,6 +51,7 @@ class StorageLocationLifecycleTest extends TestCase
     {
         $line = $po->lines()->firstOrFail();
         $grn = app(GoodsReceiptService::class)->receiveOrder($po, [
+            'shipment_id' => $this->ensureDockShipment($po)->id,
             'destination_location_id' => $destination->id,
             'lines' => [['po_line_id' => $line->id, 'received_quantity' => $quantity,
                 'item_condition' => 'good', 'batch_number' => 'LOT-'.$po->id, 'expiry_date' => now()->addYear()->toDateString()]],
@@ -314,6 +317,7 @@ class StorageLocationLifecycleTest extends TestCase
         // A GRN cannot nominate an inactive final destination.
         try {
             app(GoodsReceiptService::class)->receiveOrder($po, [
+                'shipment_id' => $this->ensureDockShipment($po)->id,
                 'destination_location_id' => $inactiveLoc->id,
                 'lines' => [['po_line_id' => $po->lines()->firstOrFail()->id, 'received_quantity' => 20,
                     'item_condition' => 'good', 'batch_number' => 'LOT-INACTIVE-20', 'expiry_date' => now()->addYear()->toDateString()]],
@@ -670,6 +674,7 @@ class StorageLocationLifecycleTest extends TestCase
         // Receiving into the inactive location is blocked without changing the PO.
         try {
             app(GoodsReceiptService::class)->receiveOrder($po, [
+                'shipment_id' => $this->ensureDockShipment($po)->id,
                 'destination_location_id' => $location->id,
                 'lines' => [['po_line_id' => $po->lines()->firstOrFail()->id, 'received_quantity' => 24,
                     'item_condition' => 'good', 'batch_number' => 'LOT-INACTIVE-24', 'expiry_date' => now()->addYear()->toDateString()]],
