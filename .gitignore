@@ -13,6 +13,12 @@
 /.zed
 /auth.json
 /node_modules
+/tmp/pdfs/edge-profile-audit/
+/tmp/pdfs/edge-profile-audit-shot/
+/tmp/pdfs/edge-profile-htmlshot/
+/tmp/pdfs/audit-first-page.png
+/tmp/pdfs/audit-html-first.png
+/tmp/pdfs/hims-system-audit-report.html
 /public/build
 /public/hot
 /public/storage
