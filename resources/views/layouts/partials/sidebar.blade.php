@@ -142,7 +142,7 @@
         @canany([\App\Enums\Permission::ViewProcurement->value, \App\Enums\Permission::GenerateForecasts->value])
             @php
                 $isProcurementActive = request()->routeIs(
-                    'inventory.purchases*', 'inventory.demand-forecast*'
+                    'inventory.purchases*', 'inventory.demand-forecast*', 'inventory.finance*'
                 );
             @endphp
             <div class="relative">

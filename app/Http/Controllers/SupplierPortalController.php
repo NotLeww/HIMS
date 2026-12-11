@@ -351,7 +351,8 @@ class SupplierPortalController extends Controller
                 }
 
                 $lineTotal = round($line['quantity'] * $line['unit_price'], 2);
-                $lineMatched = $line['quantity'] <= $poLine->accepted_quantity
+                $remainingBillable = max(0, (int) $poLine->accepted_quantity - (int) $poLine->invoiced_quantity);
+                $lineMatched = (int) $line['quantity'] <= $remainingBillable
                     && round((float) $line['unit_price'], 2) === round((float) $poLine->unit_price, 2);
                 $matched = $matched && $lineMatched;
                 $total += $lineTotal;
@@ -371,12 +372,18 @@ class SupplierPortalController extends Controller
                 'total_amount' => $total,
                 'status' => $matched ? 'matched' : 'exception',
                 'match_notes' => $matched
-                    ? 'PO price and accepted receipt quantities match.'
-                    : 'Quantity or unit price differs from the PO/accepted receipt.',
+                    ? 'PO price and remaining accepted receipt quantities match.'
+                    : 'Quantity exceeds remaining un-invoiced accepted quantity or unit price differs from the PO.',
                 'submitted_by' => $request->user()->id,
                 'submitted_at' => now(),
             ]);
             $invoice->lines()->createMany($rows);
+
+            if ($matched) {
+                foreach ($rows as $row) {
+                    $poLines->get($row['po_line_id'])?->increment('invoiced_quantity', (int) $row['quantity']);
+                }
+            }
 
             return $invoice;
         });

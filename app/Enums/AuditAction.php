@@ -84,6 +84,8 @@ enum AuditAction: string
     case RespondedToSupplierDiscrepancy = 'responded_to_supplier_discrepancy';
     case ResolvedSupplierDiscrepancy = 'resolved_supplier_discrepancy';
     case SubmittedSupplierInvoice = 'submitted_supplier_invoice';
+    case ReviewedSupplierInvoice = 'reviewed_supplier_invoice';
+    case SavedCostCenterBudget = 'saved_cost_center_budget';
     case UpdatedFinancePaymentStatus = 'updated_finance_payment_status';
     case EvaluatedSourcingRfq = 'evaluated_sourcing_rfq';
     case AwardedSourcingRfq = 'awarded_sourcing_rfq';
@@ -266,6 +268,8 @@ enum AuditAction: string
             self::RespondedToSupplierDiscrepancy => 'Responded to Supplier Discrepancy',
             self::ResolvedSupplierDiscrepancy => 'Resolved Supplier Discrepancy',
             self::SubmittedSupplierInvoice => 'Submitted Supplier Invoice',
+            self::ReviewedSupplierInvoice => 'Reviewed Supplier Invoice',
+            self::SavedCostCenterBudget => 'Saved Cost Center Budget',
             self::UpdatedFinancePaymentStatus => 'Updated Finance Payment Status',
             self::EvaluatedSourcingRfq => 'Evaluated Sourcing RFQ',
             self::AwardedSourcingRfq => 'Awarded Sourcing RFQ',
@@ -429,7 +433,11 @@ enum AuditAction: string
                 || str_contains($this->value, 'sourcing_rfq')
                 || str_contains($this->value, 'purchase_order')
                 || str_contains($this->value, 'procurement_step')
-                || $this === self::UpdatedFinancePaymentStatus
+                || in_array($this, [
+                    self::UpdatedFinancePaymentStatus,
+                    self::ReviewedSupplierInvoice,
+                    self::SavedCostCenterBudget,
+                ], true)
                 || in_array($this, [self::SubmittedSupplierQuote, self::RevisedSupplierQuote], true) => 'Procurement',
             str_contains($this->value, 'material_requisition') || $this === self::AcknowledgedMaterialIssuance => 'Store Requisitions',
             str_contains($this->value, 'inventory_item') => 'Item Master',

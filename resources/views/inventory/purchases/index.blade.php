@@ -456,6 +456,23 @@
                             </div>
                         </div>
                     @endcanany
+
+                    @can('view_procurement_sensitive_data')
+                        <a
+                            href="{{ route('inventory.finance.invoices') }}"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 shadow-2xs transition hover:border-primary-300 hover:bg-primary-50/50 hover:text-primary-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-primary-700 dark:hover:text-primary-300"
+                        >
+                            <x-ui.icon name="document-text" class="h-4 w-4 text-neutral-400" />
+                            <span>Supplier Invoices</span>
+                        </a>
+                        <a
+                            href="{{ route('inventory.finance.budgets') }}"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200/90 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 shadow-2xs transition hover:border-primary-300 hover:bg-primary-50/50 hover:text-primary-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:hover:border-primary-700 dark:hover:text-primary-300"
+                        >
+                            <x-ui.icon name="currency-dollar" class="h-4 w-4 text-neutral-400" />
+                            <span>Budgets</span>
+                        </a>
+                    @endcan
                 </div>
             </div>
 

@@ -10,6 +10,7 @@ use App\Http\Controllers\Inventory\CycleCountController;
 use App\Http\Controllers\Inventory\DemandForecastController;
 use App\Http\Controllers\Inventory\GoodsReceiptController;
 use App\Http\Controllers\Inventory\ImportController;
+use App\Http\Controllers\Inventory\FinanceWorkspaceController;
 use App\Http\Controllers\Inventory\InventoryController;
 use App\Http\Controllers\Inventory\InventoryItemController;
 use App\Http\Controllers\Inventory\LogisticsController;
@@ -246,6 +247,10 @@ Route::middleware(['auth:web,admin,super_admin', 'verified', 'internal-user'])->
     Route::post('/inventory/purchases/orders/{purchaseOrder}/reject', [PurchaseOrderController::class, 'reject'])->name('inventory.purchases.orders.reject');
     Route::post('/inventory/purchases/orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel'])->name('inventory.purchases.orders.cancel');
     Route::post('/inventory/purchases/orders/{purchaseOrder}/revise', [PurchaseOrderController::class, 'revise'])->name('inventory.purchases.orders.revise');
+    Route::get('/inventory/finance/invoices', [FinanceWorkspaceController::class, 'invoices'])->name('inventory.finance.invoices');
+    Route::post('/inventory/finance/invoices/{invoice}/review', [FinanceWorkspaceController::class, 'reviewInvoice'])->name('inventory.finance.invoices.review');
+    Route::get('/inventory/finance/budgets', [FinanceWorkspaceController::class, 'budgets'])->name('inventory.finance.budgets');
+    Route::post('/inventory/finance/budgets', [FinanceWorkspaceController::class, 'saveBudget'])->name('inventory.finance.budgets.save');
     Route::get('/inventory/stock', [InventoryController::class, 'stock'])->name('inventory.stock');
     Route::get('/inventory/alerts', [InventoryController::class, 'alerts'])->name('inventory.alerts');
     Route::get('/inventory/reports', [ReportController::class, 'index'])->name('inventory.reports');

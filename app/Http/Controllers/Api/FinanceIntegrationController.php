@@ -162,8 +162,7 @@ class FinanceIntegrationController extends Controller
 
     public function showInvoice(string $invoiceNumber): JsonResponse
     {
-        $invoice = SupplierInvoice::query()
-            ->where('invoice_number', $invoiceNumber)
+        $invoice = $this->findInvoiceByReferenceOrNumber($invoiceNumber)
             ->with($this->invoiceRelations())
             ->firstOrFail();
 
@@ -213,8 +212,7 @@ class FinanceIntegrationController extends Controller
         $validated = $this->validatePaymentStatusUpdate($request);
 
         $result = DB::transaction(function () use ($invoiceNumber, $validated, $audit): array {
-            $invoice = SupplierInvoice::query()
-                ->where('invoice_number', $invoiceNumber)
+            $invoice = $this->findInvoiceByReferenceOrNumber($invoiceNumber)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -437,6 +435,17 @@ class FinanceIntegrationController extends Controller
                 'discrepancy_type' => $line->discrepancy_type,
             ])->values()->all(),
         ];
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<SupplierInvoice> */
+    private function findInvoiceByReferenceOrNumber(string $identifier)
+    {
+        return SupplierInvoice::query()
+            ->where(fn ($query) => $query
+                ->where('hims_invoice_reference', $identifier)
+                ->orWhere('invoice_number', $identifier))
+            ->orderByRaw('CASE WHEN hims_invoice_reference = ? THEN 0 ELSE 1 END', [$identifier])
+            ->orderBy('id');
     }
 
     /** @return array<int, string> */

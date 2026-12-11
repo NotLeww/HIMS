@@ -52,6 +52,7 @@
         'voucher_created' => 'primary',
         'approved_for_payment' => 'primary',
 
+        'matched' => 'success', 'exception' => 'danger', 'disputed' => 'danger',
         // item restock priority levels
         'high_priority' => 'danger',
         'medium_priority' => 'primary',

@@ -208,6 +208,7 @@ enum UserRole: string
             // steps, without authority to issue or dispatch purchase orders.
             self::FinanceReviewer => [
                 Permission::ViewProcurement,
+                Permission::ViewProcurementSensitiveData,
                 Permission::ApprovePurchaseOrder,
             ],
 
